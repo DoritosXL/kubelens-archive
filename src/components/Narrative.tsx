@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Button, Tabs } from 'dstark';
 import { BEATS, afterText } from '../story/beats';
 import type { InfoView } from '../story/info';
-import { PULSE } from '../story/palette';
+import { pulse } from '../story/palette';
 import type { Level, SimState } from '../sim/types';
 
 export interface NarrativeHandlers {
@@ -22,7 +22,6 @@ export interface NarrativeHandlers {
 
 interface Props {
   sim: SimState;
-  wide: boolean;
   /** Explanation to show instead of the story, if any. */
   info: InfoView | null;
   infoPinned: boolean;
@@ -51,17 +50,21 @@ const highlight = (size: string, anim: string): CSSProperties => ({
 const fade = (delay: number, dur = 500): CSSProperties => ({ animation: `kl-fade ${dur}ms ${delay}ms var(--ease-out) both` });
 
 function Pulsing({ on, children, style }: { on: boolean; children: ReactNode; style?: CSSProperties }) {
-  return <div style={{ borderRadius: 6, animation: on ? PULSE : 'none', ...style }}>{children}</div>;
+  return (
+    <div className={pulse(on)} style={{ position: 'relative', borderRadius: 6, ...style }}>
+      {children}
+    </div>
+  );
 }
 
-function InfoPanel({ info, pinned, wide }: { info: InfoView; pinned: boolean; wide: boolean }) {
+function InfoPanel({ info, pinned }: { info: InfoView; pinned: boolean }) {
   return (
     <div data-testid="info" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ ...kicker, animation: 'kl-fade 300ms both' }}>{info.kicker}</div>
       <div>
         <span
           style={{
-            fontSize: wide ? 40 : 30,
+            fontSize: 40,
             fontWeight: 800,
             letterSpacing: '-0.02em',
             lineHeight: 1.15,
@@ -71,7 +74,7 @@ function InfoPanel({ info, pinned, wide }: { info: InfoView; pinned: boolean; wi
           {info.term}
         </span>
       </div>
-      <p className="kl-serif" style={{ fontSize: wide ? 22 : 18 }}>
+      <p className="kl-serif" style={{ fontSize: 22 }}>
         <span style={fade(120)}>{info.text}</span>
       </p>
       {info.status && (
@@ -189,25 +192,25 @@ function CompareCard({ sim }: { sim: SimState }) {
 }
 
 /** Left panel: the story text, or an explanation of whatever is inspected, plus the beat's actions. */
-export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Props) {
+export function Narrative({ sim: s, info, infoPinned, infoStamp, on }: Props) {
   const B = BEATS[s.beat];
   const pending = s.pods.filter(p => !p.node && p.phase !== 'Terminating').length;
   const after = afterText(s.beat, s.did, pending);
-  const actPulse = !s.did;
+  const actPulse = !s.acted;
 
   return (
     <>
       {info ? (
-        <InfoPanel key={infoStamp} info={info} pinned={infoPinned} wide={wide} />
+        <InfoPanel key={infoStamp} info={info} pinned={infoPinned} />
       ) : (
         <div key={`story-${s.beat}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div data-testid="kicker" style={kicker}>{B.t}</div>
           <div key={`n-${!!after}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p data-testid="narration" className="kl-serif" style={{ fontSize: wide ? 24 : 19 }}>
+            <p data-testid="narration" className="kl-serif" style={{ fontSize: 24 }}>
               <span style={fade(80)}>{B.n}</span>
             </p>
             {after && (
-              <p data-testid="after" style={{ margin: 0, fontSize: wide ? 17 : 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--fg-1)' }}>
+              <p data-testid="after" style={{ margin: 0, fontSize: 17, fontWeight: 600, lineHeight: 1.5, color: 'var(--fg-1)' }}>
                 <span style={highlight('38%', 'kl-swipe 900ms 300ms var(--ease-out) forwards')}>{after}</span>
               </p>
             )}

@@ -25,4 +25,5 @@ export const APPS: Record<AppName, AppColors> = {
 
 export const RING = '3px solid var(--stark-yellow-300)';
 export const NO_RING = '3px solid transparent';
-export const PULSE = 'kl-pulse 1.6s infinite';
+/** Class for the "touch this next" pulse. Use `small` on tiny controls so the ring still reads. */
+export const pulse = (on: boolean, small = false) => (on ? (small ? 'kl-pulse kl-pulse--sm' : 'kl-pulse') : '');

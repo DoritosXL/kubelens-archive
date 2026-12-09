@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SPAWN_MS } from '../config';
 import { chainPath, hopPath, svcToPod, visitPath, visitorToSvc, type Geometry, type Point } from '../sim/geometry';
 import { SPEED_FACTOR } from '../sim/sim';
@@ -16,6 +16,9 @@ interface Request {
 
 /** Pod id → time a request lands on it (drives the green "hit" flash). */
 export type Hits = MutableRefObject<Record<string, number>>;
+
+/** Unique request ids. (Date.now() + Math.random() collides at timestamp precision.) */
+let nextRequestId = 0;
 
 const VISIT_GAP = { Quiet: 900, Busy: 380, Rush: 170 } as const;
 
@@ -59,7 +62,7 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
         if (now - (last.current[key] ?? 0) <= gap * k) return;
         last.current[key] = now;
         const r = build();
-        if (r) fresh.push({ id: now + Math.random(), born: now, ...r });
+        if (r) fresh.push({ id: ++nextRequestId, born: now, ...r });
       };
 
       const fs = g.svc.frontend;
@@ -141,25 +144,79 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
           <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={1.5} opacity={l.opacity} />
         ))}
       </svg>
-      {reqs.map(r => {
-        const [bg, border, shadow] = DOT[r.kind];
-        const move = `kl-move ${r.dur}ms var(--ease-in-out) forwards`;
-        const style: CSSProperties = {
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          width: size,
-          height: size,
-          borderRadius: '50%',
-          background: bg,
-          border: `1.5px solid ${border}`,
-          boxShadow: shadow,
-          offsetPath: `path("${r.d}")`,
-          offsetRotate: '0deg',
-          animation: r.kind === 'blocked' ? `${move}, kl-fade 300ms ${r.dur * 0.7}ms reverse forwards` : move,
-        };
-        return <div key={r.id} className="kl-dot" data-kind={r.kind} style={style} />;
-      })}
+      {reqs.map(r => (
+        <Dot key={r.id} req={r} size={size} />
+      ))}
     </div>
+  );
+}
+
+/** Same curve as --ease-in-out, applied to the whole trip. */
+const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
+const SAMPLES = 48;
+
+let sampler: SVGPathElement | null = null;
+
+/** Evenly spaced points along an SVG path (by length, like offset-distance). */
+const sampled = new Map<string, Point[]>();
+
+function samplePath(d: string): Point[] {
+  const hit = sampled.get(d);
+  if (hit) return hit;
+  if (sampled.size > 200) sampled.clear(); // paths change when the layout does
+  if (!sampler) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden';
+    sampler = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.append(sampler);
+    document.body.append(svg);
+  }
+  sampler.setAttribute('d', d);
+  const len = sampler.getTotalLength();
+  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+    const p = sampler!.getPointAtLength((len * i) / SAMPLES);
+    return { x: p.x, y: p.y };
+  });
+  sampled.set(d, points);
+  return points;
+}
+
+/**
+ * One request travelling along its path. Animated with transform and opacity
+ * only, so the browser runs it on the compositor instead of re-styling and
+ * repainting on the main thread every frame (offset-path can't be composited).
+ */
+function Dot({ req: r, size }: { req: Request; size: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const half = el.offsetWidth / 2;
+    const frames = samplePath(r.d).map(p => ({ transform: `translate(${p.x - half}px, ${p.y - half}px)` }));
+    el.style.transform = frames[0].transform;
+    const anims = [el.animate(frames, { duration: r.dur, easing: EASE_IN_OUT, fill: 'forwards' })];
+    if (r.kind === 'blocked') anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: r.dur * 0.7, fill: 'forwards' }));
+    return () => anims.forEach(a => a.cancel());
+    // A request never changes after it's created (it's keyed by id).
+  }, []);
+  const [bg, border, shadow] = DOT[r.kind];
+  return (
+    <div
+      ref={ref}
+      className="kl-dot"
+      data-kind={r.kind}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: bg,
+        border: `1.5px solid ${border}`,
+        boxShadow: shadow,
+        willChange: 'transform',
+      }}
+    />
   );
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { APPS, PULSE } from '../story/palette';
+import { APPS, pulse } from '../story/palette';
 import type { Phase, Pod } from '../sim/types';
 import { pressable } from '../hooks/pressable';
 
@@ -91,8 +91,7 @@ export function PodChip({ pod: p, showIp, hit, deletable, pulseDelete, onDelete,
           {...pressable(() => onDelete(p.id))}
           aria-label="Delete pod"
           title="Delete pod"
-          className="kl-delete"
-          style={{ animation: pulseDelete ? PULSE : 'none' }}
+          className={`kl-delete ${pulse(pulseDelete, true)}`}
         >
           ✕
         </div>

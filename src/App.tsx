@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ACTION_SETTLE_MS, PATH_DELAY_MS, TICK_MS } from './config';
 import { Menu } from './components/Menu';
 import { Narrative, type NarrativeHandlers } from './components/Narrative';
@@ -27,7 +27,6 @@ function isNextReady(s: SimState, travel: Travel, now: number) {
 export function App() {
   const [sim, dispatch] = useReducer(reducer, undefined, () => bootState(loadProgress()));
   const [fit, setFit] = useState(1);
-  const [wide, setWide] = useState(true);
   const [travel, setTravel] = useState<Travel>(null);
   const [menu, setMenu] = useState(false);
   const [geo, setGeo] = useState<Geometry | null>(null);
@@ -56,9 +55,6 @@ export function App() {
     if (!root || !scene || !stage) return;
     const { sim: s, fit: cur, travel: tr } = latest.current;
 
-    // Beats with a card in the panel (YAML, comparison) keep the side panel longer.
-    const panelCard = BEATS[s.beat].act === 'apply' || BEATS[s.beat].act === 'compare' || BEATS[s.beat].id === 'choose';
-    setWide(root.clientWidth >= 1000 || (panelCard && root.clientWidth >= 720));
     if (tr) return;
 
     const r = scene.getBoundingClientRect();
@@ -78,6 +74,7 @@ export function App() {
   // Simulation tick + measurement.
   useEffect(() => {
     const id = window.setInterval(() => {
+      if (document.hidden) return; // nothing to watch in a background tab
       dispatch({ type: 'tick', now: Date.now() });
       measure();
     }, TICK_MS);
@@ -199,18 +196,12 @@ export function App() {
         ? ['translate(70px, 30px) scale(1.03)', 0.25, 'none']
         : ['none', 1, 'transform 700ms var(--ease-out), opacity 600ms'];
 
-  const rootStyle: CSSProperties = { flexDirection: wide ? 'row' : 'column' };
-  const narrStyle: CSSProperties = {
-    width: wide ? 'clamp(320px, 34vw, 400px)' : '100%',
-    padding: wide ? '40px 8px 40px 48px' : '28px 64px 4px 28px',
-  };
 
   return (
-    <main ref={rootRef} className="kl-root" style={rootStyle}>
-      <section ref={narrRef} className="kl-narrative" style={narrStyle}>
+    <main ref={rootRef} className="kl-root">
+      <section ref={narrRef} className="kl-narrative">
         <Narrative
           sim={sim}
-          wide={wide}
           info={info}
           infoPinned={!inspect.peek && !!inspect.pin}
           infoStamp={`${inspect.stamp}-${shownKey}`}
@@ -218,7 +209,7 @@ export function App() {
         />
       </section>
 
-      <section ref={stageRef} className="kl-stage" style={{ padding: wide ? '56px 48px 96px 24px' : '12px 24px 88px' }}>
+      <section ref={stageRef} className="kl-stage">
         <div
           ref={sceneRef}
           className="kl-scene"

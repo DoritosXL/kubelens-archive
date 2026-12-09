@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Button } from 'dstark';
 import { MAX_NODES } from '../config';
 import { BEATS, at } from '../story/beats';
-import { APPS, NO_RING, PULSE } from '../story/palette';
+import { APPS, NO_RING, pulse } from '../story/palette';
 import { HPA_MAX, HPA_MIN, HPA_TARGET, LOAD } from '../sim/sim';
 import type { AppName, ComponentKey, SimState } from '../sim/types';
 import { NodeMonitor } from './NodeMonitor';
@@ -55,7 +55,7 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
   const stuck = pending.filter(p => p.failed).length;
   const addable = s.nodes.length < MAX_NODES && (b === at('scale') || b === at('node-fails') || stuck > 0);
   const canDelete = B.act === 'delete';
-  const pulseDelete = (b === at('fragile') || b === at('break')) && !s.did;
+  const pulseDelete = (b === at('fragile') || b === at('break')) && !s.acted;
 
   const load = Math.round(LOAD[s.level] / Math.max(1, running));
   const cpu = `${Math.min(100, load)}%`;
@@ -195,7 +195,7 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
                   <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 20, minWidth: 22, textAlign: 'center' }}>
                     {s.deps}
                   </span>
-                  <div style={{ borderRadius: 6, animation: b === at('scale') && !s.did ? PULSE : 'none' }}>
+                  <div className={pulse(b === at('scale') && !s.acted)} style={{ position: 'relative', borderRadius: 6 }}>
                     <Button variant="secondary" size="sm" iconOnly aria-label="More copies" onClick={() => on.scale(1)} className="kl-sq">
                       +
                     </Button>
@@ -337,7 +337,7 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
               showIp={b >= at('moving')}
               ztunnel={s.ambient}
               powerLive={b >= at('node-fails')}
-              pulsePower={b === at('node-fails') && !s.did}
+              pulsePower={b === at('node-fails') && !s.acted}
               canDelete={canDelete}
               pulseDelete={pulseDelete}
               isHit={isHit}
@@ -351,8 +351,8 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
               {...pressable(on.addNode)}
               data-explain="add-node"
               data-action="1"
-              className="kl-add"
-              style={{ animation: stuck ? PULSE : 'none', outline: outline('add-node'), outlineOffset: 3 }}
+              className={`kl-add ${pulse(stuck > 0)}`}
+              style={{ outline: outline('add-node'), outlineOffset: 3 }}
             >
               + add a computer
             </div>
