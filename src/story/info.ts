@@ -24,6 +24,7 @@ const INFO: Record<string, [string, string, string]> = {
   hpa: ['the thermostat', 'Autoscaler', 'Changes the replica count based on how busy the pods are.'],
   sidecar: ['the bodyguard', 'Sidecar proxy', 'An Envoy proxy next to your app. Everything in and out of the pod passes through it.'],
   slot: ['free room', 'Empty slot', 'Space where a pod can go.'],
+  'add-node': ['more room', 'Add a computer', 'A new node joins the cluster, and the scheduler starts using it right away.'],
   ztunnel: ['the shared tunnel', 'ztunnel', 'One per computer. Encrypts and forwards traffic for every pod on it. It sees connections, not requests.'],
   waypoint: ['the checkpoint', 'Waypoint proxy', 'An Envoy proxy for one service. Handles per-request rules like retries, routing and who may call what.'],
 };

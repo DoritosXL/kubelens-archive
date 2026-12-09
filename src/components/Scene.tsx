@@ -50,7 +50,10 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
   };
   const pending = s.pods.filter(p => !p.node && p.phase !== 'Terminating');
   const running = s.pods.filter(p => p.owner && p.app === 'frontend' && p.phase === 'Running').length;
-  const addable = s.nodes.length < MAX_NODES && (b === at('scale') || b === at('node-fails') || pending.length > 0);
+  // Pods only count as stuck once the scheduler found no room. Every new pod is
+  // briefly pending, and showing the tile for that would reflow the whole grid.
+  const stuck = pending.filter(p => p.failed).length;
+  const addable = s.nodes.length < MAX_NODES && (b === at('scale') || b === at('node-fails') || stuck > 0);
   const canDelete = B.act === 'delete';
   const pulseDelete = (b === at('fragile') || b === at('break')) && !s.did;
 
@@ -346,9 +349,10 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
           {addable && (
             <div
               {...pressable(on.addNode)}
+              data-explain="add-node"
               data-action="1"
               className="kl-add"
-              style={{ animation: pending.length ? PULSE : 'none' }}
+              style={{ animation: stuck ? PULSE : 'none', outline: outline('add-node'), outlineOffset: 3 }}
             >
               + add a computer
             </div>
