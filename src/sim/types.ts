@@ -61,6 +61,8 @@ export interface SimState {
   level: Level;
   hpa: boolean;
   hpaAt: number;
+  /** The user changed the load on this beat (the autoscaler beat waits for it). */
+  levelChanged: boolean;
   /** Replicas in the YAML editor. */
   draft: number;
   speed: Speed;

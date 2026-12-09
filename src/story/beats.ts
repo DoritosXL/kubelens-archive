@@ -84,5 +84,8 @@ export function afterText(beat: number, did: boolean, pendingCount: number): str
       ? 'The computers are full. Add one and the waiting pods move in.'
       : 'More pods, same computers.';
   }
+  if (beat === at('node-fails') && pendingCount > 0) {
+    return 'Its pods died with it. The Deployment recreated them, but the other computers are full. Add one.';
+  }
   return BEATS[beat].after ?? null;
 }

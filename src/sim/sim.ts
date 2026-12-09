@@ -52,6 +52,7 @@ export function initialState(now = Date.now()): SimState {
     level: 'Busy',
     hpa: false,
     hpaAt: 0,
+    levelChanged: false,
     draft: 3,
     speed: 'Normal',
   };
@@ -139,7 +140,7 @@ export function reducer(s: SimState, a: Action): SimState {
       // Done once the waypoint pod is running (see tick).
       return { ...s, waypoint: true, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'setLevel':
-      return { ...s, level: a.level };
+      return a.level === s.level ? s : { ...s, level: a.level, levelChanged: true };
     case 'setDraft':
       return { ...s, draft: Math.max(1, Math.min(12, s.draft + a.delta)) };
     case 'apply':
@@ -203,7 +204,9 @@ function tick(s: SimState, now: number): SimState {
       deps = want;
       hpaAt = now;
       flash('hpa');
-      if (isAct(s, 'hpa') && !did) {
+      // Only a reaction to the user's change completes the beat, not the
+      // autoscaler settling on its own when the beat opens.
+      if (isAct(s, 'hpa') && s.levelChanged && !did) {
         did = true;
         didAt = now;
       }
@@ -344,6 +347,7 @@ function goTo(s: SimState, b: number, now: number): SimState {
     level: b >= at('hpa') ? 'Quiet' : 'Busy',
     hpa: b === at('hpa') || b === at('mesh-ready'),
     hpaAt: now,
+    levelChanged: false,
     cartDeps: b >= at('cart') ? 2 : null,
     istio: b > at('istio'),
     inject: b > at('sidecar') && b <= at('ambient'),

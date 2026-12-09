@@ -108,6 +108,14 @@ group('talking to each other', () => {
     expect(s).toMatchObject({ did: true, deps: 5 });
   });
 
+  it('the autoscaler beat waits for the user to change the load', () => {
+    let s = run(atBeat('hpa'), 6000);
+    expect(s.deps).toBe(2); // settles for Quiet on its own...
+    expect(s.did).toBe(false); // ...which doesn't count
+    s = act(s, { type: 'setLevel', level: 'Quiet' });
+    expect(s.levelChanged).toBe(false);
+  });
+
   it('the autoscaler follows the load', () => {
     let s = atBeat('hpa');
     s = act(s, { type: 'setLevel', level: 'Rush' });
@@ -208,5 +216,15 @@ group('progress', () => {
     store.setItem('kubelens:progress:v1', JSON.stringify({ beat: 999, seen: 1, speed: 'Normal' }));
     expect(loadProgress(store)).toBeNull();
     expect(bootState(null, T0).beat).toBe(0);
+  });
+});
+
+group('after lines', () => {
+  it('describe what is actually on screen', async () => {
+    const { afterText } = await import('../story/beats');
+    expect(afterText(at('node-fails'), true, 0)).toBe(BEATS[at('node-fails')].after);
+    expect(afterText(at('node-fails'), true, 1)).toMatch(/computers are full/);
+    expect(afterText(at('scale'), true, 2)).toMatch(/computers are full/);
+    expect(afterText(at('scale'), false, 2)).toBeNull();
   });
 });
