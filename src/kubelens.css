@@ -245,6 +245,12 @@ a:hover {
   background: var(--surface-sunken);
 }
 
+/* Keyboard focus on custom controls: the same yellow ring as inspection. */
+.kl-root [role='button']:focus-visible {
+  outline: 3px solid var(--stark-yellow-300) !important;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -2,6 +2,7 @@ import { PODS_PER_NODE } from '../config';
 import { PULSE } from '../story/palette';
 import type { Node, Pod } from '../sim/types';
 import { PodChip } from './PodChip';
+import { pressable } from '../hooks/pressable';
 
 interface Props {
   node: Node;
@@ -128,14 +129,10 @@ export function NodeMonitor(props: Props) {
           <div
             data-explain={powerKey}
             data-action={props.powerLive ? '1' : '0'}
-            role="button"
+            {...pressable(() => props.onPower(n.id), props.powerLive)}
             aria-label={`Power ${n.id}`}
             title="Power"
             className="kl-power"
-            onClick={e => {
-              e.stopPropagation();
-              if (props.powerLive) props.onPower(n.id);
-            }}
             style={{ animation: props.pulsePower && n.on ? PULSE : 'none', outline: outline(powerKey) }}
           >
             ⏻

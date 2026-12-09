@@ -6,6 +6,7 @@ import { APPS, NO_RING, PULSE } from '../story/palette';
 import { HPA_MAX, HPA_MIN, HPA_TARGET, LOAD } from '../sim/sim';
 import type { AppName, ComponentKey, SimState } from '../sim/types';
 import { NodeMonitor } from './NodeMonitor';
+import { pressable } from '../hooks/pressable';
 
 export interface SceneHandlers {
   deletePod: (id: string) => void;
@@ -344,10 +345,9 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
           ))}
           {addable && (
             <div
-              role="button"
+              {...pressable(on.addNode)}
               data-action="1"
               className="kl-add"
-              onClick={on.addNode}
               style={{ animation: pending.length ? PULSE : 'none' }}
             >
               + add a computer

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Button, Card, Tabs } from 'dstark';
 import { BEATS, FIRST_CHAPTER } from '../story/beats';
 import type { Speed } from '../sim/types';
+import { pressable } from '../hooks/pressable';
 
 interface Props {
   open: boolean;
@@ -47,11 +48,9 @@ export function Menu({ open, beat, seen, speed, onToggle, onGoTo, onSpeed, onRes
                 <Fragment key={x.id}>
                   {head && <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg-2)', margin: '8px 0 2px' }}>{head}</div>}
                   <div
-                    role="button"
-                    aria-disabled={!reachable}
+                    {...pressable(() => onGoTo(i), reachable)}
                     aria-current={i === beat ? 'step' : undefined}
                     className="kl-story-item"
-                    onClick={() => reachable && onGoTo(i)}
                     style={{
                       opacity: i <= seen ? 1 : 0.4,
                       background: i === beat ? 'var(--surface-sunken)' : undefined,
