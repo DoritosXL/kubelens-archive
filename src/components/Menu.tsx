@@ -9,6 +9,8 @@ interface Props {
   beat: number;
   seen: number;
   speed: Speed;
+  visitors: boolean;
+  onVisitors: (on: boolean) => void;
   onToggle: () => void;
   onGoTo: (beat: number) => void;
   onSpeed: (s: Speed) => void;
@@ -23,7 +25,7 @@ const caps = {
   color: 'var(--fg-3)',
 } as const;
 
-export function Menu({ open, beat, seen, speed, onToggle, onGoTo, onSpeed, onRestart }: Props) {
+export function Menu({ open, beat, seen, speed, visitors, onVisitors, onToggle, onGoTo, onSpeed, onRestart }: Props) {
   return (
     <div
       data-menu
@@ -76,6 +78,10 @@ export function Menu({ open, beat, seen, speed, onToggle, onGoTo, onSpeed, onRes
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={caps}>Simulation speed</div>
             <Tabs<Speed> options={['Slow', 'Normal', 'Fast']} value={speed} onChange={onSpeed} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={caps}>Live visitors</div>
+            <Tabs<'Show' | 'Hide'> options={['Show', 'Hide']} value={visitors ? 'Show' : 'Hide'} onChange={v => onVisitors(v === 'Show')} />
           </div>
           <Button variant="secondary" size="sm" onClick={onRestart} style={{ width: '100%' }}>
             Start over

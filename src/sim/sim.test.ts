@@ -214,11 +214,26 @@ group('progress', () => {
 
   it('round-trips and resumes at the saved beat', () => {
     const store = mem();
-    saveProgress({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast' }, store);
+    saveProgress({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast', visitors: false }, store);
     const p = loadProgress(store);
-    expect(p).toEqual({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast' });
+    expect(p).toEqual({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast', visitors: false });
     const s = bootState(p, T0);
-    expect(s).toMatchObject({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast', deps: 3 });
+    expect(s).toMatchObject({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast', visitors: false, deps: 3 });
+  });
+
+  it('shows visitors for saves made before the toggle existed', () => {
+    const store = mem();
+    store.setItem('kubelens:progress:v1', JSON.stringify({ beat: 3, seen: 3, speed: 'Normal' }));
+    expect(loadProgress(store)?.visitors).toBe(true);
+  });
+
+  it('letting visitors in shows them again, and moving between beats keeps the choice', () => {
+    let s = act(atBeat('visitors'), { type: 'setVisitors', on: false });
+    s = act(s, { type: 'goTo', beat: at('unnoticed'), now: T0 });
+    expect(s.visitors).toBe(false);
+    s = act(s, { type: 'goTo', beat: at('visitors'), now: T0 });
+    s = act(s, { type: 'startTraffic', now: T0 });
+    expect(s).toMatchObject({ traffic: true, visitors: true });
   });
 
   it('ignores missing, corrupt or out-of-range progress', () => {

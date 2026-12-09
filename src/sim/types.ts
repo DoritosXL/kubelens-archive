@@ -69,4 +69,6 @@ export interface SimState {
   /** Replicas in the YAML editor. */
   draft: number;
   speed: Speed;
+  /** Display preference: show the live visitor stream (box, line and dots). */
+  visitors: boolean;
 }

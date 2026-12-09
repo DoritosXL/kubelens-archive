@@ -8,6 +8,9 @@ it) to have it explained.
 Built with React, Vite and TypeScript on the [dstark](https://dstark.vercel.app)
 design system.
 
+Desktop only: it is explored with a mouse. Phones, tablets and windows narrower
+than 1000px get a short notice instead.
+
 ## Run it
 
 ```bash
@@ -20,6 +23,10 @@ yarn build      # type-check and production build
 
 Keys: `→` next, `←` back, `Esc` unpin or close the menu. Press `Esc` three times
 quickly to unlock every beat.
+
+The menu (top right) has the story so far, the simulation speed, and a **Live
+visitors** switch. Hiding visitors removes their box and request stream, which is
+the most animated part of the scene; the cluster stays centred either way.
 
 ## The story
 
@@ -47,12 +54,16 @@ src/
   `goTo` builds the world for each beat. Beats are referred to by id
   (`at('node-fails')`), never by index.
 - **Beats.** Each beat has narration and, optionally, an action. Action beats
-  complete when the action has taken effect (for rollouts: when the last pod has
-  restarted), then the Next marker appears. Passive beats complete after a pause.
+  complete once the cluster has caught up with the action (every pod running or
+  stuck waiting for room, rollouts finished), then the after line and the Next
+  marker appear. Passive beats complete after a pause.
 - **Inspection.** Anything with `data-explain="kind:id"` can be inspected. Copy
   lives in `story/info.ts`, with live status per kind.
 - **Traffic.** The traffic layer reads anchor positions from the DOM and animates
-  request dots along SVG paths with `offset-path`.
+  request dots along SVG paths. Dots move with `transform` keyframes sampled from
+  each path, and the "do this next" pulse animates only opacity and scale, so the
+  browser runs both on the compositor instead of repainting every frame. The
+  simulation pauses while the tab is in the background.
 
 ## Adding a beat
 

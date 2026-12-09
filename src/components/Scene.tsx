@@ -41,6 +41,9 @@ const CP: Array<[ComponentKey, string]> = [
   ['ctrl', 'Controller'],
 ];
 
+/** The live visitors column is on screen (from the Service beat, unless hidden in the menu). */
+export const showsVisitors = (s: SimState) => s.visitors && s.beat >= at('service');
+
 export function Scene({ sim: s, now, outline, isHit, on }: Props) {
   const b = s.beat;
   const B = BEATS[b];
@@ -65,6 +68,9 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
 
   return (
     <>
+      {/* Mirrors the visitors column so the cluster stays centred. */}
+      <div aria-hidden />
+      <div className="kl-scene__main">
       {b >= at('app') && (
         <div style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div
@@ -88,37 +94,6 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
             frontend
           </div>
           <span style={{ fontSize: 14, color: 'var(--fg-3)' }}>your app</span>
-          {b >= at('service') && (
-            <div
-              data-explain="visitor"
-              style={{
-                marginLeft: 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: 4,
-                borderRadius: 8,
-                outline: outline('visitor'),
-                outlineOffset: 2,
-                animation: 'kl-fade 500ms both',
-              }}
-            >
-              <span style={{ fontSize: 14, color: 'var(--fg-3)' }}>visitors</span>
-              <div
-                style={{
-                  width: 64,
-                  height: 44,
-                  boxSizing: 'border-box',
-                  borderRadius: 6,
-                  border: '1.5px solid var(--stark-ink-700)',
-                  background: 'var(--surface-raised)',
-                  overflow: 'hidden',
-                }}
-              >
-                <div style={{ height: 10, background: 'var(--stark-ink-100)', borderBottom: '1.5px solid var(--stark-ink-700)' }} />
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -359,6 +334,17 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
           )}
         </div>
       </div>
+      </div>
+      {showsVisitors(s) ? (
+        <aside data-explain="visitor" className="kl-visitors" style={{ outline: outline('visitor') }}>
+          <div className="kl-visitors__screen">
+            <div className="kl-visitors__bar" />
+          </div>
+          <span className="kl-visitors__label">visitors</span>
+        </aside>
+      ) : (
+        <div aria-hidden />
+      )}
     </>
   );
 }

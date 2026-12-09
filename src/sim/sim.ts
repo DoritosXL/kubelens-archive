@@ -56,6 +56,7 @@ export function initialState(now = Date.now()): SimState {
     levelChanged: false,
     draft: 3,
     speed: 'Normal',
+    visitors: true,
   };
 }
 
@@ -77,7 +78,8 @@ export type Action =
   | { type: 'setLevel'; level: Level }
   | { type: 'setDraft'; delta: number }
   | { type: 'apply'; now: number }
-  | { type: 'setSpeed'; speed: Speed };
+  | { type: 'setSpeed'; speed: Speed }
+  | { type: 'setVisitors'; on: boolean };
 
 /** The user did this beat's action; the beat completes once the cluster settles (see tick). */
 const ACTED = { acted: true } as const;
@@ -127,7 +129,8 @@ export function reducer(s: SimState, a: Action): SimState {
       };
     }
     case 'startTraffic':
-      return { ...s, traffic: true, ...(isAct(s, 'traffic') ? ACTED : {}) };
+      // Letting visitors in also shows them, even if the stream was hidden.
+      return { ...s, traffic: true, visitors: true, ...(isAct(s, 'traffic') ? ACTED : {}) };
     case 'installIstio':
       return { ...s, istio: true, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'enableSidecars':
@@ -151,6 +154,8 @@ export function reducer(s: SimState, a: Action): SimState {
       };
     case 'setSpeed':
       return { ...s, speed: a.speed };
+    case 'setVisitors':
+      return { ...s, visitors: a.on };
   }
 }
 

@@ -3,7 +3,7 @@ import { ACTION_SETTLE_MS, PATH_DELAY_MS, TICK_MS } from './config';
 import { Menu } from './components/Menu';
 import { Narrative, type NarrativeHandlers } from './components/Narrative';
 import { NextMarker } from './components/NextMarker';
-import { Scene, type SceneHandlers } from './components/Scene';
+import { Scene, showsVisitors, type SceneHandlers } from './components/Scene';
 import { TrafficLayer } from './components/TrafficLayer';
 import { useInspect } from './hooks/useInspect';
 import { measureGeometry, type Geometry } from './sim/geometry';
@@ -41,7 +41,10 @@ export function App() {
   const inspect = useInspect(rootRef, narrRef, closeMenu);
 
   // Pick up where you left off after a refresh.
-  useEffect(() => saveProgress({ beat: sim.beat, seen: sim.seen, speed: sim.speed }), [sim.beat, sim.seen, sim.speed]);
+  useEffect(
+    () => saveProgress({ beat: sim.beat, seen: sim.seen, speed: sim.speed, visitors: sim.visitors }),
+    [sim.beat, sim.seen, sim.speed, sim.visitors],
+  );
 
   // Latest values for timers and listeners.
   const latest = useRef({ sim, fit, travel });
@@ -212,7 +215,7 @@ export function App() {
       <section ref={stageRef} className="kl-stage">
         <div
           ref={sceneRef}
-          className="kl-scene"
+          className={showsVisitors(sim) ? 'kl-scene kl-scene--visitors' : 'kl-scene'}
           style={{ zoom: fit, transform: cam[0], opacity: cam[1], transition: cam[2] }}
         >
           <Scene sim={sim} now={now} outline={outline} isHit={isHit} on={sceneHandlers} />
@@ -228,6 +231,8 @@ export function App() {
         beat={sim.beat}
         seen={sim.seen}
         speed={sim.speed}
+        visitors={sim.visitors}
+        onVisitors={on => dispatch({ type: 'setVisitors', on })}
         onToggle={() => setMenu(m => !m)}
         onGoTo={goTo}
         onSpeed={speed => dispatch({ type: 'setSpeed', speed })}

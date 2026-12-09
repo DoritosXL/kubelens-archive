@@ -69,7 +69,7 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
       const cs = g.svc.cart;
       const vgap = s.hpa ? VISIT_GAP[s.level] : 650;
 
-      if (g.visitor && fs)
+      if (s.visitors && g.visitor && fs)
         send('visit', vgap, () => {
           const p = pick('frontend');
           if (!p) return null;
@@ -132,7 +132,7 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
   const wp = sim.ambient && sim.waypoint ? sim.pods.find(p => p.app === 'waypoint' && p.phase === 'Running' && geo.pods[p.id]) : undefined;
   if (wp && geo.svc.cart)
     lines.push({ key: 'waypoint', d: svcToPod(geo.svc.cart, geo.pods[wp.id]), stroke: 'var(--stark-ink-800)', opacity: 0.5 });
-  if (sim.traffic && geo.visitor && geo.svc.frontend)
+  if (sim.traffic && sim.visitors && geo.visitor && geo.svc.frontend)
     lines.push({ key: 'visitor', d: visitorToSvc(geo.visitor, geo.svc.frontend), stroke: 'var(--stark-ink-400)', opacity: 0.5 });
 
   const size = Math.max(6, Math.round(10 * Math.min(1, fit)));

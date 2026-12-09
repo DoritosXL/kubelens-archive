@@ -3,11 +3,13 @@ export interface Point {
   y: number;
 }
 
-/** Service pill: centre x, top and bottom y. */
+/** Service pill: centre x, top, middle and bottom y, right edge x. */
 export interface ServiceAnchor {
   x: number;
   t: number;
+  m: number;
   b: number;
+  r: number;
 }
 
 /** Screen positions (relative to the app root) the traffic layer draws between. */
@@ -30,14 +32,17 @@ export function measureGeometry(root: HTMLElement): Geometry | null {
     g.svc[key === 'service' ? 'frontend' : key.split(':')[1]] = {
       x: (r.left + r.right) / 2 - cr.left,
       t: r.top - cr.top,
+      m: (r.top + r.bottom) / 2 - cr.top,
       b: r.bottom - cr.top,
+      r: r.right - cr.left,
     };
   });
 
-  const vis = root.querySelector('[data-explain="visitor"]');
+  // Requests leave from the left edge of the visitors' screen.
+  const vis = root.querySelector('[data-explain="visitor"] .kl-visitors__screen');
   if (vis) {
     const r = vis.getBoundingClientRect();
-    g.visitor = { x: r.right - 36 - cr.left, y: r.bottom - 4 - cr.top };
+    g.visitor = { x: r.left - cr.left, y: (r.top + r.bottom) / 2 - cr.top };
   }
 
   root.querySelectorAll('[data-explain^="pod:"]').forEach(el => {
@@ -59,13 +64,15 @@ export function measureGeometry(root: HTMLElement): Geometry | null {
 export const svcToPod = (sv: ServiceAnchor, p: Point) =>
   `M${sv.x} ${sv.b} C${sv.x} ${sv.b + 50}, ${p.x} ${p.y - 50}, ${p.x} ${p.y}`;
 
-/** Visitor → top of Service. */
-export const visitorToSvc = (v: Point, sv: ServiceAnchor) =>
-  `M${v.x} ${v.y} C${v.x} ${v.y + 70}, ${sv.x} ${sv.t - 70}, ${sv.x} ${sv.t}`;
+/** Visitors (to the right of the cluster) → into the side of the Service. */
+export const visitorToSvc = (v: Point, sv: ServiceAnchor) => {
+  const pull = Math.max(40, (v.x - sv.r) / 2);
+  return `M${v.x} ${v.y} C${v.x - pull} ${v.y}, ${sv.r + pull} ${sv.m}, ${sv.r} ${sv.m}`;
+};
 
 /** Visitor → through the Service → pod. */
 export const visitPath = (v: Point, sv: ServiceAnchor, p: Point) =>
-  `${visitorToSvc(v, sv)} L${sv.x} ${sv.b} C${sv.x} ${sv.b + 50}, ${p.x} ${p.y - 50}, ${p.x} ${p.y}`;
+  `${visitorToSvc(v, sv)} L${sv.x} ${sv.m} L${sv.x} ${sv.b} C${sv.x} ${sv.b + 50}, ${p.x} ${p.y - 50}, ${p.x} ${p.y}`;
 
 /** Pod → up to the bottom of a Service → down to another pod. */
 export const hopPath = (a: Point, sv: ServiceAnchor, p: Point) =>
