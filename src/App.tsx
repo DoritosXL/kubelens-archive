@@ -7,7 +7,8 @@ import { Scene, type SceneHandlers } from './components/Scene';
 import { TrafficLayer } from './components/TrafficLayer';
 import { useInspect } from './hooks/useInspect';
 import { measureGeometry, type Geometry } from './sim/geometry';
-import { initialState, reducer } from './sim/sim';
+import { reducer } from './sim/sim';
+import { bootState, loadProgress, saveProgress } from './sim/progress';
 import type { SimState } from './sim/types';
 import { BEATS, LAST_BEAT, at } from './story/beats';
 import { describe } from './story/info';
@@ -24,7 +25,7 @@ function isNextReady(s: SimState, travel: Travel, now: number) {
 }
 
 export function App() {
-  const [sim, dispatch] = useReducer(reducer, undefined, () => initialState());
+  const [sim, dispatch] = useReducer(reducer, undefined, () => bootState(loadProgress()));
   const [fit, setFit] = useState(1);
   const [wide, setWide] = useState(true);
   const [travel, setTravel] = useState<Travel>(null);
@@ -39,6 +40,9 @@ export function App() {
 
   const closeMenu = useCallback(() => setMenu(false), []);
   const inspect = useInspect(rootRef, narrRef, closeMenu);
+
+  // Pick up where you left off after a refresh.
+  useEffect(() => saveProgress({ beat: sim.beat, seen: sim.seen, speed: sim.speed }), [sim.beat, sim.seen, sim.speed]);
 
   // Latest values for timers and listeners.
   const latest = useRef({ sim, fit, travel });

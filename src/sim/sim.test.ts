@@ -2,6 +2,7 @@ import { describe as group, expect, it } from 'vitest';
 import { PODS_PER_NODE } from '../config';
 import { BEATS, at } from '../story/beats';
 import { describe as explain } from '../story/info';
+import { bootState, loadProgress, saveProgress } from './progress';
 import { initialState, reducer, type Action } from './sim';
 import type { SimState } from './types';
 
@@ -181,5 +182,31 @@ group('inspect copy', () => {
     expect(explain('cp:istiod', s)?.term).toBe('istiod');
     expect(explain('node:node-9', s)).toBeNull();
     expect(explain('nonsense', s)).toBeNull();
+  });
+});
+
+group('progress', () => {
+  const mem = () => {
+    const data: Record<string, string> = {};
+    return { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) };
+  };
+
+  it('round-trips and resumes at the saved beat', () => {
+    const store = mem();
+    saveProgress({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast' }, store);
+    const p = loadProgress(store);
+    expect(p).toEqual({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast' });
+    const s = bootState(p, T0);
+    expect(s).toMatchObject({ beat: at('visitors'), seen: at('hpa'), speed: 'Fast', deps: 3 });
+  });
+
+  it('ignores missing, corrupt or out-of-range progress', () => {
+    const store = mem();
+    expect(loadProgress(store)).toBeNull();
+    store.setItem('kubelens:progress:v1', '{nope');
+    expect(loadProgress(store)).toBeNull();
+    store.setItem('kubelens:progress:v1', JSON.stringify({ beat: 999, seen: 1, speed: 'Normal' }));
+    expect(loadProgress(store)).toBeNull();
+    expect(bootState(null, T0).beat).toBe(0);
   });
 });
