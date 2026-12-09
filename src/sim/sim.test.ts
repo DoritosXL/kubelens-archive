@@ -47,10 +47,14 @@ group('story', () => {
 group('the basics', () => {
   it('schedules a pod onto a node and starts it', () => {
     let s = act(atBeat('pod'), { type: 'runPod', now: T0 });
-    expect(s.did).toBe(true);
+    expect(s).toMatchObject({ acted: true, did: false });
     expect(s.pods[0]).toMatchObject({ phase: 'Pending', node: null });
-    s = run(s, 3000);
+    s = run(s, 1200);
+    expect(s.pods[0].phase).toBe('ContainerCreating');
+    expect(s.did).toBe(false); // the after line waits for the container to start
+    s = run(s, 1800, T0 + 1200);
     expect(s.pods[0].phase).toBe('Running');
+    expect(s.did).toBe(true);
     expect(s.pods[0].node).toMatch(/^node-/);
     expect(s.pods[0].ip).toMatch(/^10\.244\./);
   });
@@ -58,9 +62,10 @@ group('the basics', () => {
   it('does not replace a lone pod', () => {
     let s = atBeat('fragile');
     s = act(s, { type: 'deletePod', id: s.pods[0].id, now: T0 });
-    expect(s.did).toBe(true);
+    expect(s).toMatchObject({ acted: true, did: false });
     s = run(s, 3000);
     expect(s.pods).toHaveLength(0);
+    expect(s.did).toBe(true);
   });
 
   it('a Deployment replaces a deleted pod', () => {
@@ -75,8 +80,9 @@ group('the basics', () => {
     let s = run(atBeat('scale'), 4000);
     expect(new Set(running(s).map(p => p.node)).size).toBe(3);
     s = act(s, { type: 'scale', delta: 11, now: T0 + 4000 }); // 14 copies, 12 slots
-    expect(s.did).toBe(true);
+    expect(s.acted).toBe(true);
     s = run(s, 6000, T0 + 4000);
+    expect(s.did).toBe(true); // settled: everything runs or is stuck waiting for room
     expect(running(s)).toHaveLength(3 * PODS_PER_NODE);
     const waiting = s.pods.filter(p => !p.node);
     expect(waiting).toHaveLength(2);
@@ -91,8 +97,11 @@ group('the basics', () => {
     let s = run(atBeat('node-fails'), 4000);
     const victim = running(s)[0].node!;
     s = act(s, { type: 'power', id: victim, now: T0 + 4000 });
+    expect(s).toMatchObject({ acted: true, did: false });
+    s = run(s, 2000, T0 + 4000);
+    expect(s.did).toBe(false); // pods are still unreachable, not yet recreated
+    s = run(s, 6000, T0 + 6000);
     expect(s.did).toBe(true);
-    s = run(s, 8000, T0 + 4000);
     expect(running(s)).toHaveLength(3);
     expect(s.pods.some(p => p.node === victim)).toBe(false);
   });
@@ -102,10 +111,10 @@ group('talking to each other', () => {
   it('apply only counts when the replicas change', () => {
     let s = atBeat('yaml');
     s = act(s, { type: 'apply', now: T0 });
-    expect(s.did).toBe(false);
+    expect(s.acted).toBe(false);
     s = act(s, { type: 'setDraft', delta: 2 });
     s = act(s, { type: 'apply', now: T0 });
-    expect(s).toMatchObject({ did: true, deps: 5 });
+    expect(s).toMatchObject({ acted: true, deps: 5 });
   });
 
   it('the autoscaler beat waits for the user to change the load', () => {
@@ -121,6 +130,8 @@ group('talking to each other', () => {
     s = act(s, { type: 'setLevel', level: 'Rush' });
     s = run(s, 3000);
     expect(s.deps).toBe(8);
+    expect(s).toMatchObject({ acted: true, did: false }); // new pods still starting
+    s = run(s, 4000, T0 + 3000);
     expect(s.did).toBe(true);
   });
 });
@@ -174,7 +185,9 @@ group('ambient', () => {
   });
 
   it('scaling on the comparison beat completes it', () => {
-    const s = act(atBeat('compare'), { type: 'scale', delta: 1, now: T0 });
+    let s = act(run(atBeat('compare'), 4000), { type: 'scale', delta: 1, now: T0 + 4000 });
+    expect(s.acted).toBe(true);
+    s = run(s, 4000, T0 + 4000);
     expect(s.did).toBe(true);
   });
 });

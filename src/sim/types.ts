@@ -36,6 +36,9 @@ export interface SimState {
   beat: number;
   /** Furthest beat reached; the menu lets you jump to seen + 1. */
   seen: number;
+  /** The user performed this beat's action (stops the pulse). */
+  acted: boolean;
+  /** The beat is complete: the user acted and the cluster has settled. */
   did: boolean;
   didAt: number;
   beatAt: number;

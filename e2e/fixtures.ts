@@ -8,6 +8,8 @@ export { expect, BEATS };
  * hover delays and beat timers only move when the test says so. Any console
  * error or uncaught exception fails the test.
  */
+const T0 = new Date('2026-01-01T09:00:00Z').getTime();
+
 export const test = base.extend<{ app: App }>({
   app: async ({ page }, use) => {
     const errors: string[] = [];
@@ -15,7 +17,10 @@ export const test = base.extend<{ app: App }>({
     page.on('console', m => {
       if (m.type() === 'error') errors.push(`console: ${m.text()}`);
     });
-    await page.clock.install();
+    // Installed clocks keep running in real time; pause it so time only moves
+    // when a test advances it, whatever the machine's load.
+    await page.clock.install({ time: T0 });
+    await page.clock.pauseAt(T0 + 1000);
     const app = new App(page);
     await use(app);
     expect(errors, 'no console errors or uncaught exceptions').toEqual([]);
@@ -100,13 +105,15 @@ export class App {
   async jumpTo(title: string) {
     if (this.page.url() === 'about:blank') await this.open();
     await this.unlockAll();
+    // Park the pointer over the narrative and pick the beat with the keyboard,
+    // so the pointer never rests on the scene and triggers an explanation.
+    await this.page.mouse.move(2, 2);
     await this.page
       .locator('.kl-story-item')
       .filter({ has: this.page.getByText(title, { exact: true }) })
-      .click();
+      .focus();
+    await this.page.keyboard.press('Enter');
     await expect(this.kicker).toHaveText(title);
-    // Park the pointer over the narrative so no hover explanation kicks in.
-    await this.page.mouse.move(2, 2);
     await this.wait(600);
   }
 }

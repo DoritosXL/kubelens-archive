@@ -20,6 +20,7 @@ test.describe('inspect', () => {
   test('clicking pins an explanation until Esc or a click on empty space', async ({ app, page }) => {
     await app.jumpTo('A Deployment');
     await page.keyboard.press('Escape');
+    await app.wait(3000); // let the Deployment's pods start
     await page.locator('[data-explain="cp:sched"]').click();
     await expect(app.info).toContainText('Scheduler');
     await expect(app.info).not.toContainText('Click to pin');

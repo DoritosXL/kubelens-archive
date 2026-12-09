@@ -33,6 +33,7 @@ export function initialState(now = Date.now()): SimState {
   return {
     beat: 0,
     seen: 0,
+    acted: false,
     did: false,
     didAt: 0,
     beatAt: now,
@@ -78,7 +79,8 @@ export type Action =
   | { type: 'apply'; now: number }
   | { type: 'setSpeed'; speed: Speed };
 
-const markDid = (s: SimState, now: number) => ({ did: true, didAt: s.did ? s.didAt : now });
+/** The user did this beat's action; the beat completes once the cluster settles (see tick). */
+const ACTED = { acted: true } as const;
 const flashOf = (acts: SimState['acts'], now: number, ...keys: ComponentKey[]) => {
   const next = { ...acts };
   keys.forEach(k => (next[k] = { t: now }));
@@ -95,14 +97,14 @@ export function reducer(s: SimState, a: Action): SimState {
     case 'unlockAll':
       return { ...s, seen: LAST_BEAT };
     case 'runPod':
-      return { ...s, pods: [...s.pods, makePod(false, null, 'Pending', a.now)], ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'api') };
+      return { ...s, pods: [...s.pods, makePod(false, null, 'Pending', a.now)], ...ACTED, acts: flashOf(s.acts, a.now, 'api') };
     case 'deletePod': {
       const p = s.pods.find(x => x.id === a.id);
       if (!p || p.phase !== 'Running') return s;
       return {
         ...s,
         pods: s.pods.map(x => (x.id === a.id ? { ...x, phase: 'Terminating', t: a.now } : x)),
-        ...(isAct(s, 'delete') ? markDid(s, a.now) : {}),
+        ...(isAct(s, 'delete') ? ACTED : {}),
         acts: flashOf(s.acts, a.now, 'api'),
       };
     }
@@ -110,7 +112,7 @@ export function reducer(s: SimState, a: Action): SimState {
       if (s.deps == null) return s;
       const n = Math.max(1, Math.min(14, s.deps + a.delta));
       const counts = isAct(s, 'scale') || isAct(s, 'compare');
-      return { ...s, deps: n, ...(counts && n > 3 ? markDid(s, a.now) : {}) };
+      return { ...s, deps: n, ...(counts && n > 3 ? ACTED : {}) };
     }
     case 'addNode':
       if (s.nodes.length >= MAX_NODES) return s;
@@ -121,24 +123,21 @@ export function reducer(s: SimState, a: Action): SimState {
       return {
         ...s,
         nodes: s.nodes.map(x => (x.id === a.id ? { ...x, on: !x.on } : x)),
-        ...(isAct(s, 'power') && n.on ? markDid(s, a.now) : {}),
+        ...(isAct(s, 'power') && n.on ? ACTED : {}),
       };
     }
     case 'startTraffic':
-      return { ...s, traffic: true, ...(isAct(s, 'traffic') ? markDid(s, a.now) : {}) };
+      return { ...s, traffic: true, ...(isAct(s, 'traffic') ? ACTED : {}) };
     case 'installIstio':
-      return { ...s, istio: true, ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'istiod', 'api') };
+      return { ...s, istio: true, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'enableSidecars':
-      // Done once the rollout finishes (see tick).
-      return { ...s, inject: true, acts: flashOf(s.acts, a.now, 'istiod') };
+      return { ...s, inject: true, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod') };
     case 'requireMtls':
-      return { ...s, mtls: true, ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'istiod') };
+      return { ...s, mtls: true, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod') };
     case 'enableAmbient':
-      // Done once the rollout finishes (see tick).
-      return { ...s, ambient: true, inject: false, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
+      return { ...s, ambient: true, inject: false, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'addWaypoint':
-      // Done once the waypoint pod is running (see tick).
-      return { ...s, waypoint: true, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
+      return { ...s, waypoint: true, ...ACTED, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'setLevel':
       return a.level === s.level ? s : { ...s, level: a.level, levelChanged: true };
     case 'setDraft':
@@ -147,7 +146,7 @@ export function reducer(s: SimState, a: Action): SimState {
       return {
         ...s,
         deps: s.draft,
-        ...(isAct(s, 'apply') && s.draft !== s.deps ? markDid(s, a.now) : {}),
+        ...(isAct(s, 'apply') && s.draft !== s.deps ? ACTED : {}),
         acts: flashOf(s.acts, a.now, 'api', 'etcd'),
       };
     case 'setSpeed':
@@ -197,7 +196,7 @@ function tick(s: SimState, now: number): SimState {
   });
 
   // Autoscaler.
-  let { deps, hpaAt, did, didAt } = s;
+  let { deps, hpaAt, acted, did, didAt } = s;
   if (s.hpa) {
     const want = Math.max(HPA_MIN, Math.min(HPA_MAX, Math.ceil(LOAD[s.level] / HPA_TARGET)));
     if (want !== deps && now - hpaAt > 2200 * k) {
@@ -206,10 +205,7 @@ function tick(s: SimState, now: number): SimState {
       flash('hpa');
       // Only a reaction to the user's change completes the beat, not the
       // autoscaler settling on its own when the beat opens.
-      if (isAct(s, 'hpa') && s.levelChanged && !did) {
-        did = true;
-        didAt = now;
-      }
+      if (isAct(s, 'hpa') && s.levelChanged) acted = true;
     }
   }
 
@@ -253,20 +249,6 @@ function tick(s: SimState, now: number): SimState {
     }
   }
 
-  // Beats whose action takes time are done when the cluster has caught up:
-  // every pod restarted into the new shape, or the waypoint running.
-  const rolloutBeat = (isAct(s, 'inject') && s.inject) || (isAct(s, 'ambient') && s.ambient);
-  const waypointBeat = isAct(s, 'waypoint') && s.waypoint;
-  if ((rolloutBeat || waypointBeat) && !did) {
-    const settled = rolloutBeat
-      ? pods.every(p => !p.owner || p.app === 'waypoint' || p.phase === 'Terminating' || (p.phase === 'Running' && p.mesh === s.inject))
-      : pods.some(p => p.app === 'waypoint' && p.phase === 'Running');
-    if (settled) {
-      did = true;
-      didAt = now;
-    }
-  }
-
   // Scheduler: emptiest ready node with room.
   pods
     .filter(p => !p.node && p.phase === 'Pending' && now - p.t > 700 * k)
@@ -288,7 +270,21 @@ function tick(s: SimState, now: number): SimState {
       }
     });
 
-  return { ...s, pods, acts, deps, hpaAt, did, didAt };
+  // An action beat is complete once the cluster has caught up with it, so the
+  // after line never describes something that isn't on screen yet: every pod
+  // running (or stuck waiting for room), rollouts finished, the waypoint up.
+  if (acted && !did) {
+    const settled = pods.every(p => p.phase === 'Running' || (p.phase === 'Pending' && p.failed));
+    const rollout = (isAct(s, 'inject') && s.inject) || (isAct(s, 'ambient') && s.ambient);
+    const rolledOut = !rollout || pods.every(p => !p.owner || p.app === 'waypoint' || p.mesh === s.inject);
+    const waypointUp = !(isAct(s, 'waypoint') && s.waypoint) || pods.some(p => p.app === 'waypoint' && p.phase === 'Running');
+    if (settled && rolledOut && waypointUp) {
+      did = true;
+      didAt = now;
+    }
+  }
+
+  return { ...s, pods, acts, deps, hpaAt, acted, did, didAt };
 }
 
 /** Build the world for a beat, keeping what makes sense from the current one. */
@@ -337,6 +333,7 @@ function goTo(s: SimState, b: number, now: number): SimState {
     ...s,
     beat: b,
     seen: Math.max(s.seen, b),
+    acted: false,
     did: false,
     beatAt: now,
     nodes,
