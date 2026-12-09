@@ -214,7 +214,8 @@ export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Pro
         </div>
       )}
 
-      {B.act === 'apply' && !info && <YamlCard sim={s} on={on} />}
+      {/* The YAML card holds this beat's action, so like the buttons it stays usable while inspecting. */}
+      {B.act === 'apply' && <YamlCard sim={s} on={on} />}
       {(B.act === 'compare' || B.id === 'choose') && !info && <CompareCard sim={s} />}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, minHeight: 0 }}>

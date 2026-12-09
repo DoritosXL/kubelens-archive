@@ -32,15 +32,28 @@ export function useInspect(
     if (!el) return;
     let curKey: string | null = null;
     let timer: number | undefined;
+    /** Set after using a control: no hover explanations until the pointer really moves. */
+    let quietAt: { x: number; y: number } | null = null;
 
+    const schedulePeek = (key: string | null) => {
+      window.clearTimeout(timer);
+      if (key && !quietAt) timer = window.setTimeout(() => setState(s => ({ ...s, peek: key, stamp: s.stamp + 1 })), HOVER_DELAY_MS);
+    };
     const over = (e: MouseEvent) => {
       const t = (e.target as Element).closest?.('[data-explain]');
       const key = t ? t.getAttribute('data-explain') : null;
       if (key === curKey) return;
       curKey = key;
-      window.clearTimeout(timer);
       setState(s => ({ ...s, hoverKey: key, peek: null }));
-      if (key) timer = window.setTimeout(() => setState(s => ({ ...s, peek: key, stamp: s.stamp + 1 })), HOVER_DELAY_MS);
+      schedulePeek(key);
+    };
+    const move = (e: MouseEvent) => {
+      // The scene changes under a still pointer (a deleted pod leaves an empty
+      // slot), so only a real movement ends the quiet period.
+      if (quietAt && Math.hypot(e.clientX - quietAt.x, e.clientY - quietAt.y) > 6) {
+        quietAt = null;
+        schedulePeek(curKey);
+      }
     };
     const leave = () => {
       curKey = null;
@@ -50,7 +63,16 @@ export function useInspect(
     const click = (e: MouseEvent) => {
       const target = e.target as Element;
       if (!target.closest) return;
-      if (target.closest('button, [data-action="1"], [data-menu]')) return;
+      if (target.closest('[data-menu]')) return;
+      if (target.closest('button, [data-action="1"]')) {
+        // Using a control is acting, not inspecting: drop any pending or shown
+        // hover explanation so the story (and its after line) stays visible
+        // until the pointer moves on.
+        window.clearTimeout(timer);
+        quietAt = { x: e.clientX, y: e.clientY };
+        setState(s => (s.peek ? { ...s, peek: null } : s));
+        return;
+      }
       const t = target.closest('[data-explain]');
       if (t) {
         window.clearTimeout(timer);
@@ -65,11 +87,13 @@ export function useInspect(
     };
 
     el.addEventListener('mouseover', over);
+    el.addEventListener('mousemove', move);
     el.addEventListener('mouseleave', leave);
     el.addEventListener('click', click);
     return () => {
       window.clearTimeout(timer);
       el.removeEventListener('mouseover', over);
+      el.removeEventListener('mousemove', move);
       el.removeEventListener('mouseleave', leave);
       el.removeEventListener('click', click);
     };
