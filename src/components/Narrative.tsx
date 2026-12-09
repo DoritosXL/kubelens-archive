@@ -12,6 +12,8 @@ export interface NarrativeHandlers {
   installIstio: () => void;
   enableSidecars: () => void;
   requireMtls: () => void;
+  enableAmbient: () => void;
+  addWaypoint: () => void;
   setLevel: (l: Level) => void;
   setDraft: (delta: number) => void;
   apply: () => void;
@@ -136,6 +138,55 @@ function YamlCard({ sim, on }: { sim: SimState; on: NarrativeHandlers }) {
   );
 }
 
+/** Live cost of meshing the same app with sidecars vs ambient. */
+function CompareCard({ sim }: { sim: SimState }) {
+  const appPods = sim.pods.filter(p => p.owner && (p.app === 'frontend' || p.app === 'cart') && p.phase !== 'Terminating').length;
+  const nodes = sim.nodes.filter(n => n.on).length;
+  const waypoints = sim.waypoint ? 1 : 0;
+  const head: CSSProperties = { ...kicker, letterSpacing: '0.06em' };
+  const label: CSSProperties = { fontSize: 13, color: 'var(--fg-3)' };
+  const num: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 28, fontWeight: 800, lineHeight: 1 };
+  const small: CSSProperties = { fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.35 };
+  return (
+    <div
+      className="stark-chalk"
+      style={{
+        borderRadius: 10,
+        background: 'var(--surface-raised)',
+        padding: '14px 16px',
+        display: 'grid',
+        gridTemplateColumns: 'auto 1fr 1fr',
+        columnGap: 16,
+        rowGap: 10,
+        alignItems: 'baseline',
+        animation: 'kl-fade 400ms both',
+      }}
+    >
+      <span />
+      <span style={head}>Sidecars</span>
+      <span style={head}>Ambient</span>
+
+      <span style={label}>Proxies</span>
+      <span key={`s${appPods}`} style={{ ...num, animation: 'kl-fade 300ms both' }}>{appPods}</span>
+      <span key={`a${nodes + waypoints}`} style={{ ...num, animation: 'kl-fade 300ms both' }}>{nodes + waypoints}</span>
+
+      <span />
+      <span style={small}>one per pod</span>
+      <span style={small}>
+        {nodes} ztunnel{waypoints ? ` + ${waypoints} waypoint` : ''}
+      </span>
+
+      <span style={label}>In a pod</span>
+      <span style={small}>app + envoy</span>
+      <span style={small}>just your app</span>
+
+      <span style={label}>Upgrading</span>
+      <span style={small}>restarts every pod</span>
+      <span style={small}>pods keep running</span>
+    </div>
+  );
+}
+
 /** Left panel: the story text, or an explanation of whatever is inspected, plus the beat's actions. */
 export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Props) {
   const B = BEATS[s.beat];
@@ -164,6 +215,7 @@ export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Pro
       )}
 
       {B.act === 'apply' && !info && <YamlCard sim={s} on={on} />}
+      {(B.act === 'compare' || B.id === 'choose') && !info && <CompareCard sim={s} />}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, minHeight: 0 }}>
         {B.act === 'run' && (
@@ -196,6 +248,16 @@ export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Pro
         {B.act === 'mtls' && !s.mtls && (
           <Pulsing on={actPulse}>
             <Button onClick={on.requireMtls}>Require mTLS</Button>
+          </Pulsing>
+        )}
+        {B.act === 'ambient' && !s.ambient && (
+          <Pulsing on={actPulse}>
+            <Button onClick={on.enableAmbient}>Switch to ambient</Button>
+          </Pulsing>
+        )}
+        {B.act === 'waypoint' && !s.waypoint && (
+          <Pulsing on={actPulse}>
+            <Button onClick={on.addWaypoint}>Add a waypoint for cart</Button>
           </Pulsing>
         )}
         {B.act === 'hpa' && (

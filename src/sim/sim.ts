@@ -45,6 +45,8 @@ export function initialState(now = Date.now()): SimState {
     istio: false,
     inject: false,
     mtls: false,
+    ambient: false,
+    waypoint: false,
     curl: false,
     traffic: false,
     level: 'Busy',
@@ -68,6 +70,8 @@ export type Action =
   | { type: 'installIstio'; now: number }
   | { type: 'enableSidecars'; now: number }
   | { type: 'requireMtls'; now: number }
+  | { type: 'enableAmbient'; now: number }
+  | { type: 'addWaypoint'; now: number }
   | { type: 'setLevel'; level: Level }
   | { type: 'setDraft'; delta: number }
   | { type: 'apply'; now: number }
@@ -104,7 +108,8 @@ export function reducer(s: SimState, a: Action): SimState {
     case 'scale': {
       if (s.deps == null) return s;
       const n = Math.max(1, Math.min(14, s.deps + a.delta));
-      return { ...s, deps: n, ...(isAct(s, 'scale') && n > 3 ? markDid(s, a.now) : {}) };
+      const counts = isAct(s, 'scale') || isAct(s, 'compare');
+      return { ...s, deps: n, ...(counts && n > 3 ? markDid(s, a.now) : {}) };
     }
     case 'addNode':
       if (s.nodes.length >= MAX_NODES) return s;
@@ -123,9 +128,16 @@ export function reducer(s: SimState, a: Action): SimState {
     case 'installIstio':
       return { ...s, istio: true, ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'enableSidecars':
-      return { ...s, inject: true, ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'istiod') };
+      // Done once the rollout finishes (see tick).
+      return { ...s, inject: true, acts: flashOf(s.acts, a.now, 'istiod') };
     case 'requireMtls':
       return { ...s, mtls: true, ...markDid(s, a.now), acts: flashOf(s.acts, a.now, 'istiod') };
+    case 'enableAmbient':
+      // Done once the rollout finishes (see tick).
+      return { ...s, ambient: true, inject: false, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
+    case 'addWaypoint':
+      // Done once the waypoint pod is running (see tick).
+      return { ...s, waypoint: true, acts: flashOf(s.acts, a.now, 'istiod', 'api') };
     case 'setLevel':
       return { ...s, level: a.level };
     case 'setDraft':
@@ -202,12 +214,15 @@ function tick(s: SimState, now: number): SimState {
   const wanted: Array<[AppName, number | null]> = [
     ['frontend', deps],
     ['cart', s.cartDeps],
+    ['waypoint', s.waypoint ? 1 : null],
   ];
   wanted.forEach(([app, want]) => {
     if (want == null) return;
     const live = pods.filter(p => p.owner && p.app === app && p.phase !== 'Terminating');
     if (live.length < want) {
-      for (let i = live.length; i < want; i++) pods.push(makePod(true, null, 'Pending', now, app, s.inject));
+      // A waypoint is itself an Envoy proxy, so it never gets a sidecar.
+      const mesh = s.inject && app !== 'waypoint';
+      for (let i = live.length; i < want; i++) pods.push(makePod(true, null, 'Pending', now, app, mesh));
       flash('ctrl');
       if (s.inject) flash('istiod');
     } else if (live.length > want) {
@@ -223,13 +238,29 @@ function tick(s: SimState, now: number): SimState {
     }
   });
 
-  // Sidecar rollout: restart one pod at a time.
-  if (s.inject && !pods.some(p => p.owner && (p.phase === 'Pending' || p.phase === 'ContainerCreating'))) {
-    const old = pods.find(p => p.owner && !p.mesh && p.phase === 'Running');
+  // Rolling restart, one pod at a time: adds sidecars when injection is on,
+  // removes them again when switching to ambient.
+  const rolling = s.inject || s.ambient;
+  if (rolling && !pods.some(p => p.owner && (p.phase === 'Pending' || p.phase === 'ContainerCreating'))) {
+    const old = pods.find(p => p.owner && p.app !== 'waypoint' && p.mesh !== s.inject && p.phase === 'Running');
     if (old) {
       old.phase = 'Terminating';
       old.t = now;
       flash('ctrl');
+    }
+  }
+
+  // Beats whose action takes time are done when the cluster has caught up:
+  // every pod restarted into the new shape, or the waypoint running.
+  const rolloutBeat = (isAct(s, 'inject') && s.inject) || (isAct(s, 'ambient') && s.ambient);
+  const waypointBeat = isAct(s, 'waypoint') && s.waypoint;
+  if ((rolloutBeat || waypointBeat) && !did) {
+    const settled = rolloutBeat
+      ? pods.every(p => !p.owner || p.app === 'waypoint' || p.phase === 'Terminating' || (p.phase === 'Running' && p.mesh === s.inject))
+      : pods.some(p => p.app === 'waypoint' && p.phase === 'Running');
+    if (settled) {
+      did = true;
+      didAt = now;
     }
   }
 
@@ -290,9 +321,14 @@ function goTo(s: SimState, b: number, now: number): SimState {
     if (reset) deps = 3;
   }
   if (b < at('cart')) pods = pods.filter(p => p.app === 'frontend');
-  pods = pods.map(p => ({ ...p, mesh: b >= at('proxies') && p.owner }));
+  // Sidecars exist from "Talking through proxies" until the switch to ambient.
+  const sidecars = b >= at('proxies') && b <= at('ambient');
+  pods = pods.map(p => ({ ...p, mesh: sidecars && p.owner && p.app !== 'waypoint' }));
+  if (b <= at('waypoint')) pods = pods.filter(p => p.app !== 'waypoint');
+  // The un-meshed test pod only takes part in the mTLS beats.
+  const curl = b >= at('strict') && b < at('ambient');
   pods = pods.filter(p => p.app !== 'curl');
-  if (b >= at('strict')) pods = [...pods, makePod(false, 'node-3', 'Running', now, 'curl')];
+  if (curl) pods = [...pods, makePod(false, 'node-3', 'Running', now, 'curl')];
 
   return {
     ...s,
@@ -310,9 +346,11 @@ function goTo(s: SimState, b: number, now: number): SimState {
     hpaAt: now,
     cartDeps: b >= at('cart') ? 2 : null,
     istio: b > at('istio'),
-    inject: b > at('sidecar'),
+    inject: b > at('sidecar') && b <= at('ambient'),
     mtls: b > at('strict'),
-    curl: b >= at('strict'),
+    ambient: b > at('ambient'),
+    waypoint: b > at('waypoint'),
+    curl,
     draft: deps ?? 3,
   };
 }

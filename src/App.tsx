@@ -52,7 +52,9 @@ export function App() {
     if (!root || !scene || !stage) return;
     const { sim: s, fit: cur, travel: tr } = latest.current;
 
-    setWide(root.clientWidth >= 1000 || (BEATS[s.beat].act === 'apply' && root.clientWidth >= 720));
+    // Beats with a card in the panel (YAML, comparison) keep the side panel longer.
+    const panelCard = BEATS[s.beat].act === 'apply' || BEATS[s.beat].act === 'compare' || BEATS[s.beat].id === 'choose';
+    setWide(root.clientWidth >= 1000 || (panelCard && root.clientWidth >= 720));
     if (tr) return;
 
     const r = scene.getBoundingClientRect();
@@ -164,6 +166,8 @@ export function App() {
       installIstio: () => dispatch({ type: 'installIstio', now: Date.now() }),
       enableSidecars: () => dispatch({ type: 'enableSidecars', now: Date.now() }),
       requireMtls: () => dispatch({ type: 'requireMtls', now: Date.now() }),
+      enableAmbient: () => dispatch({ type: 'enableAmbient', now: Date.now() }),
+      addWaypoint: () => dispatch({ type: 'addWaypoint', now: Date.now() }),
       setLevel: level => dispatch({ type: 'setLevel', level }),
       setDraft: delta => dispatch({ type: 'setDraft', delta }),
       apply: () => dispatch({ type: 'apply', now: Date.now() }),

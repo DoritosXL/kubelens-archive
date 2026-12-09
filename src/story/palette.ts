@@ -4,6 +4,8 @@ export interface AppColors {
   c: string;
   soft: string;
   dark: string;
+  /** Text on the container block (default white). */
+  fg?: string;
   /** ClusterIP of the app's Service. */
   ip?: string;
 }
@@ -17,6 +19,8 @@ export const APPS: Record<AppName, AppColors> = {
     ip: '10.96.0.31',
   },
   curl: { c: 'var(--stark-ink-500)', soft: 'var(--stark-ink-100)', dark: 'var(--stark-ink-700)' },
+  // Istio's own proxies are drawn dark with yellow text, like the envoy sidecar.
+  waypoint: { c: 'var(--stark-ink-800)', soft: 'var(--stark-ink-100)', dark: 'var(--stark-ink-800)', fg: 'var(--stark-yellow-300)' },
 };
 
 export const RING = '3px solid var(--stark-yellow-300)';

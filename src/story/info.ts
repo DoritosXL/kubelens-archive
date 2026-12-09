@@ -24,6 +24,8 @@ const INFO: Record<string, [string, string, string]> = {
   hpa: ['the thermostat', 'Autoscaler', 'Changes the replica count based on how busy the pods are.'],
   sidecar: ['the bodyguard', 'Sidecar proxy', 'An Envoy proxy next to your app. Everything in and out of the pod passes through it.'],
   slot: ['free room', 'Empty slot', 'Space where a pod can go.'],
+  ztunnel: ['the shared tunnel', 'ztunnel', 'One per computer. Encrypts and forwards traffic for every pod on it. It sees connections, not requests.'],
+  waypoint: ['the checkpoint', 'Waypoint proxy', 'An Envoy proxy for one service. Handles per-request rules like retries, routing and who may call what.'],
 };
 
 const PHASE_WORD = {
@@ -46,7 +48,9 @@ export interface InfoView {
 export function describe(key: string, s: SimState): InfoView | null {
   const [kind, ...rest] = key.split(':');
   const id = rest.join(':');
-  const base = kind === 'cp' && id ? INFO[key] : INFO[kind];
+  const pod = kind === 'pod' ? s.pods.find(x => x.id === id) : undefined;
+  // A waypoint is a pod, but explaining it as a waypoint is what matters here.
+  const base = kind === 'cp' && id ? INFO[key] : pod?.app === 'waypoint' ? INFO.waypoint : INFO[kind];
   if (!base) return null;
   const out: InfoView = { kicker: base[0], term: base[1], text: base[2].replace('{cap}', String(PODS_PER_NODE)) };
 
@@ -56,14 +60,22 @@ export function describe(key: string, s: SimState): InfoView | null {
     const used = s.pods.filter(p => p.node === id).length;
     out.status = `${id} · ${n.on ? 'on' : 'off'} · ${used} of ${PODS_PER_NODE} slots used`;
   }
+  if (kind === 'ztunnel') {
+    const n = s.nodes.find(x => x.id === id);
+    if (!n) return null;
+    const used = s.pods.filter(p => p.node === id && p.phase !== 'Terminating').length;
+    out.status = `${id} · ${n.on ? `serving ${used} pods` : 'off'}`;
+  }
   if (kind === 'pod') {
-    const p = s.pods.find(x => x.id === id);
+    const p = pod;
     if (!p) return null;
     out.status = `${p.id} · ${PHASE_WORD[p.phase]}${p.node ? ' on ' + p.node : ''}`;
     if (s.beat >= at('moving') && p.ip) out.status += ' · IP ' + p.ip;
     out.hint =
       p.app === 'curl'
         ? 'A test pod with no sidecar.'
+        : p.app === 'waypoint'
+          ? 'Run by istiod for cart. Every request to cart passes through it.'
         : p.owner
           ? 'Owned by the Deployment: replaced if it dies.'
           : 'No owner: if it dies, it stays dead.';

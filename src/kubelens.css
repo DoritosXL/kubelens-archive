@@ -155,6 +155,28 @@ a:hover {
   animation: kl-fade 400ms both;
 }
 
+/* One per node in ambient mode: same ink + yellow as the envoy sidecar. */
+.kl-ztunnel {
+  margin: 8px 8px 0;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--stark-ink-800);
+  color: var(--stark-yellow-300);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline-offset: 2px;
+  transition: background 400ms, color 400ms;
+  animation: kl-fade 500ms both;
+}
+.kl-ztunnel--off {
+  background: var(--stark-ink-700);
+  color: var(--stark-ink-500);
+}
+
 .kl-add {
   width: 232px;
   height: 168px;

@@ -8,7 +8,10 @@ export type ActKind =
   | 'hpa'
   | 'install'
   | 'inject'
-  | 'mtls';
+  | 'mtls'
+  | 'ambient'
+  | 'waypoint'
+  | 'compare';
 
 export interface Beat {
   /** Stable id, used to refer to beats in the simulation instead of raw indices. */
@@ -54,7 +57,12 @@ export const BEATS: Beat[] = [
   { id: 'sidecar', t: 'The sidecar', n: 'Istio puts a small proxy, Envoy, inside every pod next to your app. Turn it on; pods restart to get one.', act: 'inject', after: 'Every pod now has two containers: your app and its sidecar. Your code didn’t change.' },
   { id: 'proxies', t: 'Talking through proxies', n: 'Calls now leave through one sidecar and arrive at another. In between, the traffic is encrypted automatically. That’s mTLS.' },
   { id: 'strict', t: 'No sidecar, no entry', n: 'A test pod without a sidecar still sends plain calls to cart, and they get through. Shut them out.', act: 'mtls', after: 'Plain calls are refused. Only pods with a sidecar and a certificate from istiod get in.' },
-  { id: 'price', t: 'The price', n: 'A proxy in every pod costs memory and CPU, and upgrading Istio means restarting every pod. That’s why Istio has a second mode: ambient.', end: true },
+  { id: 'price', t: 'The price', n: 'A proxy in every pod costs memory and CPU, and upgrading Istio means restarting every pod. That’s why Istio has a second mode: ambient.' },
+  { id: 'ambient', ch: 'One helper per computer', t: 'Ambient mode', n: 'Ambient mode moves the proxy out of your pods. Switch it on; pods restart once to drop their sidecars.', act: 'ambient', after: 'Your pods are back to one container. Each computer now runs a single ztunnel for all its pods.' },
+  { id: 'ztunnel', t: 'Still encrypted', n: 'Calls now leave through the ztunnel on one computer and arrive through the ztunnel on another. Still mTLS, with nothing added to your pods.' },
+  { id: 'waypoint', t: 'Rules per request', n: 'ztunnel handles connections, not requests. For per-request rules on cart, like retries or routing, give it a waypoint.', act: 'waypoint', after: 'Calls to cart now pass through the waypoint. Only cart pays for it; frontend doesn’t need one.' },
+  { id: 'compare', t: 'Side by side', n: 'Same app, meshed two ways. Press + on the Deployment and watch what each one costs.', act: 'compare', after: 'Sidecars grow with every pod. Ambient grows with computers.' },
+  { id: 'choose', t: 'Which one?', n: 'Both give you mTLS and traffic rules. Sidecars put a full proxy next to every app; ambient shares one per computer and adds waypoints only where you need them.', end: true },
 ];
 
 const index: Record<string, number> = Object.fromEntries(BEATS.map((b, i) => [b.id, i]));

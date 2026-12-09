@@ -9,6 +9,8 @@ interface Props {
   /** Show "3 of 4" under the node. */
   showCount: boolean;
   showIp: boolean;
+  /** Ambient mode: draw the node's shared ztunnel across the top of the screen. */
+  ztunnel: boolean;
   /** Power button works (from "A computer fails" on). */
   powerLive: boolean;
   pulsePower: boolean;
@@ -49,6 +51,15 @@ export function NodeMonitor(props: Props) {
             transition: 'background 500ms',
           }}
         >
+          {props.ztunnel && (
+            <div
+              data-explain={`ztunnel:${n.id}`}
+              className={n.on ? 'kl-ztunnel' : 'kl-ztunnel kl-ztunnel--off'}
+              style={{ outline: outline(`ztunnel:${n.id}`) }}
+            >
+              ztunnel
+            </div>
+          )}
           <div
             style={{
               padding: 8,

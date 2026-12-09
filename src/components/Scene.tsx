@@ -331,6 +331,7 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
               pods={s.pods.filter(p => p.node === n.id)}
               showCount={b >= at('pod')}
               showIp={b >= at('moving')}
+              ztunnel={s.ambient}
               powerLive={b >= at('node-fails')}
               pulsePower={b === at('node-fails') && !s.did}
               canDelete={canDelete}

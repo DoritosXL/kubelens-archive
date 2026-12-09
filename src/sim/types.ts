@@ -1,5 +1,5 @@
 export type Phase = 'Pending' | 'ContainerCreating' | 'Running' | 'Terminating' | 'Unknown';
-export type AppName = 'frontend' | 'cart' | 'curl';
+export type AppName = 'frontend' | 'cart' | 'curl' | 'waypoint';
 export type Level = 'Quiet' | 'Busy' | 'Rush';
 export type Speed = 'Slow' | 'Normal' | 'Fast';
 
@@ -52,6 +52,10 @@ export interface SimState {
   istio: boolean;
   inject: boolean;
   mtls: boolean;
+  /** Ambient mode: a ztunnel on every node instead of sidecars. */
+  ambient: boolean;
+  /** A waypoint proxy in front of cart. */
+  waypoint: boolean;
   curl: boolean;
   traffic: boolean;
   level: Level;

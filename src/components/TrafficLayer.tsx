@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { SPAWN_MS } from '../config';
-import { hopPath, svcToPod, visitPath, visitorToSvc, type Geometry } from '../sim/geometry';
+import { chainPath, hopPath, svcToPod, visitPath, visitorToSvc, type Geometry, type Point } from '../sim/geometry';
 import { SPEED_FACTOR } from '../sim/sim';
 import type { AppName, Pod, SimState } from '../sim/types';
 
@@ -78,8 +78,21 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
           const f = pick('frontend');
           const p = pick('cart');
           if (!f || !p) return null;
-          hits.current[p.id] = now + 1500 * k;
-          return { dur: 1500 * k, kind: f.mesh && p.mesh ? 'mtls' : 'plain', d: hopPath(g.pods[f.id], cs, g.pods[p.id]) };
+          if (!s.ambient) {
+            hits.current[p.id] = now + 1500 * k;
+            return { dur: 1500 * k, kind: f.mesh && p.mesh ? 'mtls' : 'plain', d: hopPath(g.pods[f.id], cs, g.pods[p.id]) };
+          }
+          // Ambient: out through the source node's ztunnel, via the waypoint if
+          // cart has one, and in through the destination node's ztunnel.
+          const zt = (node: string | null) => (node ? g.zt[node] : undefined);
+          const wp = s.waypoint ? s.pods.find(q => q.app === 'waypoint' && q.phase === 'Running' && g.pods[q.id]) : undefined;
+          const stops = [g.pods[f.id], zt(f.node), { x: cs.x, y: cs.b }, wp && g.pods[wp.id], zt(p.node), g.pods[p.id]].filter(
+            (x): x is Point => !!x,
+          );
+          const dur = (wp ? 2300 : 1900) * k;
+          hits.current[p.id] = now + dur;
+          if (wp) hits.current[wp.id] = now + dur * 0.6;
+          return { dur, kind: 'mtls', d: chainPath(stops) };
         });
       if (cs && s.curl)
         send('curl', 1200, () => {
@@ -113,6 +126,9 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
         }),
       );
   });
+  const wp = sim.ambient && sim.waypoint ? sim.pods.find(p => p.app === 'waypoint' && p.phase === 'Running' && geo.pods[p.id]) : undefined;
+  if (wp && geo.svc.cart)
+    lines.push({ key: 'waypoint', d: svcToPod(geo.svc.cart, geo.pods[wp.id]), stroke: 'var(--stark-ink-800)', opacity: 0.5 });
   if (sim.traffic && geo.visitor && geo.svc.frontend)
     lines.push({ key: 'visitor', d: visitorToSvc(geo.visitor, geo.svc.frontend), stroke: 'var(--stark-ink-400)', opacity: 0.5 });
 
