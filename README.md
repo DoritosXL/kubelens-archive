@@ -13,7 +13,8 @@ design system.
 ```bash
 yarn
 yarn dev        # http://localhost:5173
-yarn test       # simulation + story tests
+yarn test       # unit tests: simulation + story rules (Vitest)
+yarn e2e        # end-to-end: full playthrough, layout, interactions (Playwright)
 yarn build      # type-check and production build
 ```
 
@@ -61,6 +62,10 @@ src/
    reducer, and set the field in `goTo` so jumping to any beat from the menu works.
 3. Put the button in `Narrative.tsx`, and any new inspectable thing in
    `story/info.ts`.
-4. Add a test in `src/sim/sim.test.ts`.
+4. Add a unit test in `src/sim/sim.test.ts`, and the beat's action and checks to
+   `STEPS` in `e2e/story.spec.ts` (the suite fails if a beat has no entry).
+
+End-to-end tests run on Playwright's fake clock, so time only moves when a test
+advances it. Run `npx playwright install chromium` once before `yarn e2e`.
 
 The original design handoff is in `design_handoff_kubelens/`.
