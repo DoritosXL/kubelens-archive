@@ -1,0 +1,66 @@
+# Kubelens
+
+A visual, story-driven way to learn Kubernetes and Istio. One living scene grows a
+beat at a time: run a pod, break things, scale, switch a computer off, add a
+service mesh, and watch the cluster react. Rest your pointer on anything (or click
+it) to have it explained.
+
+Built with React, Vite and TypeScript on the [dstark](https://dstark.vercel.app)
+design system.
+
+## Run it
+
+```bash
+yarn
+yarn dev        # http://localhost:5173
+yarn test       # simulation + story tests
+yarn build      # type-check and production build
+```
+
+Keys: `→` next, `←` back, `Esc` unpin or close the menu. Press `Esc` three times
+quickly to unlock every beat.
+
+## The story
+
+| Chapter | Beats |
+| --- | --- |
+| The basics | node, cluster, control plane, container, pod, Deployment, self-healing, scaling, node failure |
+| Talking to each other | pod IPs, Services, load balancing, declarative YAML, autoscaling |
+| A helper in every pod | Istio, Envoy sidecars, mTLS, strict mode, the cost of sidecars |
+| One helper per computer | ambient mode, ztunnel, waypoint proxies, sidecar vs ambient side by side |
+
+## How it's built
+
+```
+src/
+  sim/         pure simulation: state, reducer, tick rules, layout geometry, saved progress
+  story/       beats (all narration), inspect copy, app colours
+  components/  scene (nodes, pods, cards), narrative panel, traffic layer, menu
+  hooks/       hover/click inspection, keyboard-pressable controls
+  config.ts    timings and limits
+```
+
+- **Simulation.** `sim/sim.ts` is a pure reducer. The app ticks it every 300 ms
+  with the current time; it moves pods through their lifecycle and runs the
+  Deployment controllers, scheduler, autoscaler and sidecar/ambient rollouts.
+  `goTo` builds the world for each beat. Beats are referred to by id
+  (`at('node-fails')`), never by index.
+- **Beats.** Each beat has narration and, optionally, an action. Action beats
+  complete when the action has taken effect (for rollouts: when the last pod has
+  restarted), then the Next marker appears. Passive beats complete after a pause.
+- **Inspection.** Anything with `data-explain="kind:id"` can be inspected. Copy
+  lives in `story/info.ts`, with live status per kind.
+- **Traffic.** The traffic layer reads anchor positions from the DOM and animates
+  request dots along SVG paths with `offset-path`.
+
+## Adding a beat
+
+1. Add it to `BEATS` in `src/story/beats.ts` with a unique `id`. Give it an `act`
+   if the user has to do something.
+2. If the scene needs state for it, add the field to `SimState`, an action to the
+   reducer, and set the field in `goTo` so jumping to any beat from the menu works.
+3. Put the button in `Narrative.tsx`, and any new inspectable thing in
+   `story/info.ts`.
+4. Add a test in `src/sim/sim.test.ts`.
+
+The original design handoff is in `design_handoff_kubelens/`.
