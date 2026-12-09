@@ -71,7 +71,7 @@ export function PodChip({ pod: p, showIp, hit, deletable, pulseDelete, onDelete,
   } as CSSProperties;
 
   return (
-    <div data-explain={key} className="stark-chalk" style={style}>
+    <div data-explain={key} data-phase={p.phase} data-app={p.app} className="stark-chalk" style={style}>
       <span
         style={{
           fontFamily: ipLabel ? 'var(--font-mono)' : 'var(--font-sans)',

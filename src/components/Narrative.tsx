@@ -56,7 +56,7 @@ function Pulsing({ on, children, style }: { on: boolean; children: ReactNode; st
 
 function InfoPanel({ info, pinned, wide }: { info: InfoView; pinned: boolean; wide: boolean }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div data-testid="info" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ ...kicker, animation: 'kl-fade 300ms both' }}>{info.kicker}</div>
       <div>
         <span
@@ -149,6 +149,7 @@ function CompareCard({ sim }: { sim: SimState }) {
   const small: CSSProperties = { fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.35 };
   return (
     <div
+      data-testid="compare"
       className="stark-chalk"
       style={{
         borderRadius: 10,
@@ -200,13 +201,13 @@ export function Narrative({ sim: s, wide, info, infoPinned, infoStamp, on }: Pro
         <InfoPanel key={infoStamp} info={info} pinned={infoPinned} wide={wide} />
       ) : (
         <div key={`story-${s.beat}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={kicker}>{B.t}</div>
+          <div data-testid="kicker" style={kicker}>{B.t}</div>
           <div key={`n-${!!after}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p className="kl-serif" style={{ fontSize: wide ? 24 : 19 }}>
+            <p data-testid="narration" className="kl-serif" style={{ fontSize: wide ? 24 : 19 }}>
               <span style={fade(80)}>{B.n}</span>
             </p>
             {after && (
-              <p style={{ margin: 0, fontSize: wide ? 17 : 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--fg-1)' }}>
+              <p data-testid="after" style={{ margin: 0, fontSize: wide ? 17 : 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--fg-1)' }}>
                 <span style={highlight('38%', 'kl-swipe 900ms 300ms var(--ease-out) forwards')}>{after}</span>
               </p>
             )}

@@ -158,7 +158,7 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
           offsetRotate: '0deg',
           animation: r.kind === 'blocked' ? `${move}, kl-fade 300ms ${r.dur * 0.7}ms reverse forwards` : move,
         };
-        return <div key={r.id} style={style} />;
+        return <div key={r.id} className="kl-dot" data-kind={r.kind} style={style} />;
       })}
     </div>
   );
