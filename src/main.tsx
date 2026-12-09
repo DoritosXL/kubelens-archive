@@ -4,10 +4,13 @@ import { ChalkDefs } from 'dstark';
 import 'dstark/styles.css';
 import './kubelens.css';
 import { App } from './App';
+import { MobileGate } from './components/MobileGate';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ChalkDefs />
-    <App />
+    <MobileGate>
+      <App />
+    </MobileGate>
   </StrictMode>,
 );

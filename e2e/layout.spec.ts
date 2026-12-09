@@ -4,9 +4,9 @@ import { BEATS, expect, test, type App } from './fixtures';
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'laptop', width: 1100, height: 700 },
-  { name: 'tablet', width: 820, height: 1000 },
-  { name: 'small', width: 600, height: 900 },
-  { name: 'phone', width: 390, height: 844 },
+  { name: 'small laptop', width: 1280, height: 650 },
+  // Narrowest window the app runs in; below this the not-desktop notice shows.
+  { name: 'narrowest window', width: 1000, height: 700 },
 ];
 
 /** Scene size before zoom, plus the zoom itself. Rounded to ignore sub-pixel noise. */
