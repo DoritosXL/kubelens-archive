@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <title>Kubelens</title>
+  <link rel="stylesheet" href="_ds/stark-design-system-019e2bce-8760-7cee-9f51-bf190119eb0c/colors_and_type.css">
+  <link rel="stylesheet" href="_ds/stark-design-system-019e2bce-8760-7cee-9f51-bf190119eb0c/components.css">
+  <link rel="stylesheet" href="_ds/stark-design-system-019e2bce-8760-7cee-9f51-bf190119eb0c/src/styles.css">
+  <script src="_ds/stark-design-system-019e2bce-8760-7cee-9f51-bf190119eb0c/_ds_bundle.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    a { color: var(--brand); } a:hover { color: var(--brand-hover); }
+    @keyframes kl-draw { to { stroke-dashoffset: 0; } }
+    @keyframes kl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+    @keyframes kl-tip { from { opacity: 0; transform: translateY(6px) scale(0.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes kl-swipe { to { background-size: 100% 42%; } }
+    @keyframes kl-word { from { opacity: 0; filter: blur(4px); transform: translateY(4px); } to { opacity: 1; filter: none; transform: none; } }
+    @keyframes kl-pulse { 0% { box-shadow: 0 0 0 0 rgba(242,216,106,0.95); } 70% { box-shadow: 0 0 0 12px rgba(242,216,106,0); } 100% { box-shadow: 0 0 0 0 rgba(242,216,106,0); } }
+    @keyframes kl-trail { to { stroke-dashoffset: 0; } }
+    @keyframes kl-ant { to { stroke-dashoffset: -22; } }
+    @keyframes kl-spin { to { transform: rotate(360deg); } }
+    @keyframes kl-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes kl-move { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+    @keyframes kl-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  </style>
+</helmet>
+<x-import component-from-global-scope="StarkDesignSystem_019e2b.ChalkDefs" hint-size="0,0"></x-import>
+<main ref="{{ canvasRef }}" style="position: relative; height: 100vh; overflow: hidden; cursor: default; background: var(--surface-sunken); color: var(--fg-1); font-family: var(--font-sans); display: flex; flex-direction: {{ dir }};">
+
+
+  <section ref="{{ narrRef }}" style="position: relative; z-index: 5; flex: none; width: {{ narrW }}; box-sizing: border-box; padding: {{ narrPad }}; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
+    {{ panelEl }}
+    <sc-if value="{{ showYaml }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; animation: kl-fade 400ms both;">
+        <div style="border-radius: 8px; background: var(--stark-ink-900); color: var(--stark-paper); padding: 10px 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5;">
+          <div style="color: var(--stark-ink-400);"># shop.yaml</div>
+          <div style="padding-left: 0ch;">kind: Deployment</div>
+          <div style="padding-left: 0ch;">metadata:</div>
+          <div style="padding-left: 2ch;">name: frontend</div>
+          <div style="padding-left: 0ch;">spec:</div>
+          <div style="padding-left: 2ch; display: flex; align-items: center; gap: 6px; margin: 3px 0;">
+            <span>replicas:</span>
+            <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" size="sm" iconOnly="{{ true }}" aria-label="Fewer" onClick="{{ draftDown }}" hint-size="28px,28px">−</x-import>
+            <span style="background: var(--stark-yellow-300); color: var(--stark-ink-900); padding: 0 8px; border-radius: 3px; font-weight: 800;">{{ draft }}</span>
+            <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" size="sm" iconOnly="{{ true }}" aria-label="More" onClick="{{ draftUp }}" hint-size="28px,28px">+</x-import>
+          </div>
+          <div style="padding-left: 2ch;">template:</div>
+          <div style="padding-left: 4ch;">labels: { app: frontend }</div>
+          <div style="padding-left: 4ch;">image: shop/frontend:1.4</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div style="border-radius: 6px; animation: {{ applyPulse }};">
+            <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ apply }}" hint-size="190px,42px">kubectl apply -f shop.yaml</x-import>
+          </div>
+          <span style="font-size: 13px; color: var(--fg-3);">{{ yamlNote }}</span>
+        </div>
+      </div>
+    </sc-if>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; min-height: 0;">
+      <sc-if value="{{ actRun }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ runPod }}" hint-size="110px,42px">Run a pod</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ actDelete }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="danger" onClick="{{ deleteAny }}" hint-size="120px,42px">Delete a pod</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ actTraffic }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ startTraffic }}" hint-size="140px,42px">Let visitors in</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ actInstall }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ installIstio }}" hint-size="150px,42px">istioctl install</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ actInject }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ enableSidecars }}" hint-size="150px,42px">Enable sidecars</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ actMtls }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius: 6px; animation: {{ actPulse }};">
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" onClick="{{ requireMtls }}" hint-size="150px,42px">Require mTLS</x-import>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showLevels }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3);">How busy is it?</span>
+          <div style="border-radius: 6px; animation: {{ actPulse }}; align-self: flex-start;">
+            <x-import component-from-global-scope="StarkDesignSystem_019e2b.Tabs" options="{{ levelOptions }}" value="{{ level }}" onChange="{{ setLevel }}" hint-size="220px,38px"></x-import>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isEnd }}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" onClick="{{ restart }}" hint-size="110px,42px">Start over</x-import>
+      </sc-if>
+    </div>
+    <sc-if value="{{ firstHint }}" hint-placeholder-val="{{ true }}">
+      <div style="font-size: 13px; color: var(--fg-3); margin-top: 4px;">Rest your pointer on anything</div>
+    </sc-if>
+  </section>
+
+  <section ref="{{ stageRef }}" style="position: relative; z-index: 2; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: {{ stagePad }};">
+    <div ref="{{ sceneRef }}" style="zoom: {{ fit }}; width: max-content; transform: {{ camTransform }}; opacity: {{ camOpacity }}; transition: {{ camTransition }}; display: flex; flex-direction: column; align-items: center; gap: 18px;">
+      <sc-if value="{{ showApp }}" hint-placeholder-val="{{ false }}">
+        <div style="align-self: stretch; display: flex; align-items: center; gap: 12px;">
+          <div data-explain="container" style="display: flex; align-items: center; justify-content: center; width: 96px; height: 40px; border-radius: 4px; background: var(--stark-blue-500); color: #fff; font-family: var(--font-mono); font-size: 13px; font-weight: 700; outline: {{ appOutline }}; outline-offset: 3px;">frontend</div>
+          <span style="font-size: 14px; color: var(--fg-3);">your app</span>
+          <sc-if value="{{ showVisitor }}" hint-placeholder-val="{{ false }}">
+            <div data-explain="visitor" style="margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 8px; outline: {{ visOutline }}; outline-offset: 2px; animation: kl-fade 500ms both;">
+              <span style="font-size: 14px; color: var(--fg-3);">visitors</span>
+              <div style="width: 64px; height: 44px; box-sizing: border-box; border-radius: 6px; border: 1.5px solid var(--stark-ink-700); background: var(--surface-raised); overflow: hidden;">
+                <div style="height: 10px; background: var(--stark-ink-100); border-bottom: 1.5px solid var(--stark-ink-700);"></div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <div data-explain="cluster" class="stark-chalk" style="--stark-stroke-c: {{ clusterStroke }}; border-radius: 16px; padding: 26px 24px 18px; display: flex; flex-direction: column; align-items: center; gap: 16px; background: {{ clusterBg }}; outline: {{ clusterOutline }}; outline-offset: 4px; transition: background 500ms;">
+        <sc-if value="{{ showClusterLabel }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; top: -11px; left: 20px; padding: 0 8px; background: var(--surface-sunken); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3);">cluster</div>
+        </sc-if>
+
+        <sc-if value="{{ showTop }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 16px; flex-wrap: nowrap; justify-content: center; align-items: stretch;">
+            <div data-explain="cp" class="stark-chalk" style="border-radius: 10px; background: var(--surface-raised); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; outline: {{ cpOutline }}; outline-offset: 3px;">
+              <div style="display: flex; align-items: baseline; gap: 8px;">
+                <span style="font-weight: 800; font-size: 16px;">Control plane</span>
+                
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <sc-for list="{{ cp }}" as="c" hint-placeholder-count="4">
+                  <div data-explain="{{ c.key }}" style="padding: 6px 10px; border-radius: 6px; border: 1.5px solid {{ c.border }}; background: {{ c.bg }}; font-size: 13px; font-weight: 600; outline: {{ c.outline }}; outline-offset: 2px; transition: background 250ms, border-color 250ms; white-space: nowrap;">{{ c.name }}</div>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{ showDep }}" hint-placeholder-val="{{ false }}">
+              <div data-explain="deployment" class="stark-chalk" style="border-radius: 10px; background: var(--surface-raised); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; outline: {{ depOutline }}; outline-offset: 3px;">
+                <div style="display: flex; align-items: baseline; gap: 8px;">
+                  <span style="font-weight: 800; font-size: 16px;">Deployment</span>
+                  <span style="font-family: var(--font-mono); font-size: 13px; color: var(--fg-3);">frontend</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 14px; color: var(--fg-2);">keep</span>
+                  <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" size="sm" iconOnly="{{ true }}" aria-label="Fewer copies" onClick="{{ scaleDown }}" hint-size="32px,32px">−</x-import>
+                  <span style="font-family: var(--font-mono); font-weight: 800; font-size: 20px; min-width: 22px; text-align: center;">{{ replicas }}</span>
+                  <div style="border-radius: 6px; animation: {{ upPulse }};">
+                    <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" size="sm" iconOnly="{{ true }}" aria-label="More copies" onClick="{{ scaleUp }}" hint-size="32px,32px">+</x-import>
+                  </div>
+                  <span style="font-size: 14px; color: var(--fg-2);">copies running</span>
+                </div>
+                <div style="font-size: 13px; color: {{ depStatusColor }};">{{ depStatus }}</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ showHpa }}" hint-placeholder-val="{{ false }}">
+              <div data-explain="hpa" class="stark-chalk" style="border-radius: 10px; background: {{ hpaBg }}; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 190px; outline: {{ hpaOutline }}; outline-offset: 3px; transition: background 400ms; animation: kl-fade 500ms both;">
+                <div style="display: flex; align-items: baseline; gap: 8px;">
+                  <span style="font-weight: 800; font-size: 16px;">Autoscaler</span>
+                  <span style="font-size: 13px; color: var(--fg-3);">min 2 · max 10</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 13px; color: var(--fg-2);">busy</span>
+                  <div style="flex: 1; min-width: 90px; height: 8px; border-radius: 4px; background: var(--stark-ink-100); overflow: hidden;">
+                    <div style="height: 100%; width: {{ cpuW }}; background: {{ cpuColor }}; transition: width 600ms, background 600ms;"></div>
+                  </div>
+                  <span style="font-family: var(--font-mono); font-size: 13px; font-weight: 700; min-width: 36px; text-align: right;">{{ cpuW }}</span>
+                </div>
+                <div style="font-size: 13px; color: var(--fg-3);">target 50%</div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showTray }}" hint-placeholder-val="{{ false }}">
+          <div data-explain="tray" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; min-height: 32px; padding: 4px 14px; border-radius: 6px; border: 1.5px dashed var(--border-soft); outline: {{ trayOutline }}; outline-offset: 2px;">
+            <span style="font-size: 13px; color: var(--fg-3);">waiting</span>
+            <sc-for list="{{ pending }}" as="p" hint-placeholder-count="0">
+              <div data-explain="{{ p.key }}" style="padding: 3px 8px; border-radius: 4px; border: 1.5px dashed var(--stark-blue-500); font-family: var(--font-mono); font-size: 12px; color: var(--stark-blue-700); outline: {{ p.outline }}; outline-offset: 2px;">pod</div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showSvc }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 16px; justify-content: center;">
+            <sc-for list="{{ services }}" as="sv" hint-placeholder-count="1">
+              <div data-explain="{{ sv.key }}" class="stark-chalk" style="border-radius: 999px; background: var(--surface-raised); padding: 8px 18px; display: flex; align-items: center; gap: 10px; outline: {{ sv.outline }}; outline-offset: 3px; animation: kl-fade 500ms both;">
+                <span style="width: 9px; height: 9px; border-radius: 2px; background: {{ sv.color }};"></span>
+                <span style="font-weight: 800; font-size: 15px;">Service</span>
+                <span style="font-family: var(--font-mono); font-size: 13px;">{{ sv.name }} · {{ sv.ip }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: {{ nodeCols }}; gap: 28px; justify-content: center; align-items: start;">
+          <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="1">
+            <div data-explain="{{ n.key }}" style="display: flex; flex-direction: column; align-items: center;">
+              <div class="stark-chalk" style="width: 232px; box-sizing: border-box; border-radius: 10px; background: var(--surface-raised); padding: 10px 10px 24px; outline: {{ n.outline }}; outline-offset: 4px;">
+                <div style="border-radius: 4px; background: {{ n.screen }}; box-shadow: inset 0 0 0 1.5px var(--stark-ink-300); transition: background 500ms;">
+                  <div style="padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 52px; gap: 8px; min-height: 120px; box-sizing: border-box;">
+                    <sc-for list="{{ n.slots }}" as="s" hint-placeholder-count="4">
+                      <sc-if value="{{ s.isPod }}" hint-placeholder-val="{{ false }}">
+                        <div data-explain="{{ s.key }}" class="stark-chalk" style="--stark-stroke-w: 1.5px; --stark-stroke-c: {{ s.stroke }}; border-radius: 6px; background: {{ s.bg }}; padding: 4px 5px 5px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; opacity: {{ s.opacity }}; transform: {{ s.transform }}; box-shadow: {{ s.glow }}; transition: opacity 400ms, transform 450ms var(--ease-snap), background 400ms, box-shadow 400ms; cursor: pointer; outline: {{ s.outline }}; outline-offset: 2px;">
+                          <span style="font-family: {{ s.labelFont }}; font-size: 11px; font-weight: 700; color: {{ s.label }}; line-height: 1; letter-spacing: -0.02em; white-space: nowrap;">{{ s.labelText }}</span>
+                          <sc-if value="{{ s.canDelete }}" hint-placeholder-val="{{ false }}">
+                            <div data-action="1" onClick="{{ s.onDelete }}" title="Delete pod" style="position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--danger); color: #fff; border: 1.5px solid var(--stark-ink-900); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; animation: {{ s.pulse }};">✕</div>
+                          </sc-if>
+                          <div style="flex: 1; display: flex; gap: 3px; min-height: 0;">
+                            <div style="flex: 1; min-width: 0; border-radius: 3px; background: {{ s.ctr }}; color: #fff; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: -0.03em; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: background 400ms;">{{ s.appName }}</div>
+                            <sc-if value="{{ s.mesh }}" hint-placeholder-val="{{ false }}">
+                              <div data-explain="{{ s.sideKey }}" style="width: 30px; flex: none; border-radius: 3px; background: var(--stark-ink-800); color: var(--stark-yellow-300); font-family: var(--font-mono); font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; outline: {{ s.sideOutline }}; outline-offset: 1px; animation: kl-fade 400ms both;">envoy</div>
+                            </sc-if>
+                          </div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ s.isEmpty }}" hint-placeholder-val="{{ true }}">
+                        <div data-explain="{{ s.key }}" style="border-radius: 6px; border: 1.5px dashed {{ s.border }}; outline: {{ s.outline }}; outline-offset: 2px; transition: border-color 400ms;"></div>
+                      </sc-if>
+                    </sc-for>
+                    </div>
+                </div>
+                <div style="position: absolute; left: 0; right: 0; bottom: 4px; height: 16px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 0 10px;">
+                  <span style="width: 6px; height: 6px; border-radius: 50%; background: {{ n.dot }}; box-shadow: {{ n.glow }}; transition: background 300ms, box-shadow 300ms;"></span>
+                  <div data-explain="{{ n.powerKey }}" data-action="{{ n.powerAction }}" onClick="{{ n.onPower }}" title="Power" style="width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--stark-ink-700); background: var(--surface-canvas); display: flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; color: var(--fg-2); cursor: pointer; animation: {{ n.pulse }}; outline: {{ n.powerOutline }}; outline-offset: 2px;" style-hover="background: var(--surface-sunken);">⏻</div>
+                </div>
+              </div>
+              <div style="width: 36px; height: 22px; background: var(--stark-ink-300);"></div>
+              <div style="width: 120px; height: 8px; border-radius: 4px; background: var(--stark-ink-700);"></div>
+              <div style="margin-top: 12px; display: flex; align-items: baseline; gap: 8px;">
+                <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 700;">{{ n.id }}</span>
+                <span style="font-size: 12px; color: var(--fg-3);">{{ n.status }}</span>
+              </div>
+            </div>
+          </sc-for>
+          <sc-if value="{{ canAddNode }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ addNode }}" style="width: 232px; height: 168px; box-sizing: border-box; border-radius: 10px; border: 2px dashed var(--border-soft); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--fg-3); cursor: pointer; animation: {{ addPulse }};" style-hover="border-color: var(--border-strong); color: var(--fg-1);">+ add a computer</div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {{ flowEl }}
+
+  <sc-if value="{{ showNext }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ advance }}" style="position: absolute; right: 28px; bottom: 24px; z-index: 6; display: flex; align-items: center; gap: 12px; cursor: pointer; animation: kl-in 500ms 700ms var(--ease-out) both;">
+      <div style="display: flex; flex-direction: column; align-items: flex-end;">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3);">next</span>
+        <span style="font-family: var(--font-serif); font-style: italic; font-size: 19px; color: var(--fg-1);">{{ nextTitle }}</span>
+      </div>
+      <div class="stark-chalk" style="width: 48px; height: 48px; border-radius: 50%; background: var(--stark-yellow-300); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; animation: kl-pulse 1.8s 1.2s infinite;" style-hover="background: var(--surface-raised);">→</div>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; top: 14px; right: 14px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+    <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="ghost" size="sm" iconOnly="{{ true }}" aria-label="Menu" onClick="{{ toggleMenu }}" hint-size="34px,34px">☰</x-import>
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="stk-card" style="width: 260px; padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: kl-in 220ms var(--ease-out) both;">
+        <div style="display: flex; align-items: baseline; font-weight: 800; font-size: 18px; letter-spacing: -0.02em;"><span>kube</span><span style="color: var(--brand);">lens</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; max-height: 52vh; overflow: auto;">
+          <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3);">The story so far</div>
+          <sc-for list="{{ story }}" as="st" hint-placeholder-count="11">
+            <sc-if value="{{ st.hasHead }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 12px; font-weight: 700; color: var(--fg-2); margin: 8px 0 2px;">{{ st.head }}</div>
+            </sc-if>
+            <div onClick="{{ st.onClick }}" style="display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 4px; cursor: pointer; opacity: {{ st.opacity }}; background: {{ st.bg }};" style-hover="background: var(--surface-sunken);">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ st.dot }};"></span>
+              <span style="font-size: 14px; font-weight: {{ st.weight }};">{{ st.title }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3);">Simulation speed</div>
+          <x-import component-from-global-scope="StarkDesignSystem_019e2b.Tabs" options="{{ speedOptions }}" value="{{ speed }}" onChange="{{ setSpeed }}" hint-size="200px,38px"></x-import>
+        </div>
+        <x-import component-from-global-scope="StarkDesignSystem_019e2b.Button" variant="secondary" size="sm" onClick="{{ restart }}" hint-size="100%,34px">Start over</x-import>
+        <div style="font-size: 12px; color: var(--fg-3);">Keys: → next · ← back</div>
+      </div>
+    </sc-if>
+  </div>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;hoverDelay&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 1000, &quot;min&quot;: 300, &quot;max&quot;: 2000, &quot;step&quot;: 100, &quot;unit&quot;: &quot;ms&quot;, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Behaviour&quot;}, &quot;pathDelay&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 4000, &quot;min&quot;: 1000, &quot;max&quot;: 10000, &quot;step&quot;: 500, &quot;unit&quot;: &quot;ms&quot;, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Behaviour&quot;}, &quot;podsPerNode&quot;: {&quot;editor&quot;: &quot;int&quot;, &quot;default&quot;: 4, &quot;min&quot;: 2, &quot;max&quot;: 6, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Behaviour&quot;}}">
+class Component extends DCLogic {
+  BEATS = [
+    { t: 'A computer', n: 'This is a computer. In Kubernetes, a computer that runs your apps is called a node.' },
+    { t: 'More computers', n: 'One computer can crash or fill up, so you use several. Together they form a cluster.' },
+    { t: 'Someone in charge', n: 'The computers only follow orders. The control plane decides what runs where.' },
+    { t: 'Your app', n: 'Your app is packaged as a container: code plus everything it needs, built into an image.' },
+    { t: 'Into a pod', n: 'Kubernetes wraps each container in a pod. The scheduler finds a computer with room for it.', act: 'run', after: 'The scheduler picked a computer with room, and it started the container.' },
+    { t: 'Pods are fragile', n: 'Delete the pod, as if it crashed.', act: 'delete', after: 'Gone, and nothing replaced it. A lone pod has nobody looking after it.' },
+    { t: 'A Deployment', n: 'A Deployment says: always keep 3 copies running. A controller makes sure of it, all the time.' },
+    { t: 'Break something', n: 'Delete one of the pods.', act: 'delete', after: 'A replacement appeared. The controller saw 2 instead of 3 and fixed it.' },
+    { t: 'More copies', n: 'Press + on the Deployment. Each copy is another pod, placed wherever there is room.', act: 'scale' },
+    { t: 'A computer fails', n: 'Switch a computer off with its power button.', act: 'power', after: 'Its pods died with it. The Deployment recreated them on the computers still running.' },
+    { t: 'That’s the foundation', n: 'Nodes, cluster, control plane, pods, Deployments. But pods keep changing. How does anything find them?' },
+    { ch: 'Talking to each other', t: 'Moving targets', n: 'Each pod has its own IP address. Delete one and look at the replacement.', act: 'delete', after: 'New pod, new address. Anything using the old one is now talking to nobody.' },
+    { t: 'A Service', n: 'A Service is a stable address in front of your pods. It finds them by label, not by IP.' },
+    { t: 'Visitors arrive', n: 'Let visitors in. The Service hands each request to one of the pods.', act: 'traffic', after: 'Requests are spread across all pods.' },
+    { t: 'Failure, unnoticed', n: 'Delete a pod while visitors keep coming.', act: 'delete', after: 'The Service skipped the dying pod and picked up its replacement. Nobody noticed.' },
+    { t: 'Write it down', n: 'In practice you don’t press buttons. You write what you want in a file and apply it. Change the replicas.', act: 'apply', after: 'You said what you want, not how. Kubernetes worked out the rest.' },
+    { t: 'Let it run itself', n: 'An autoscaler adjusts the copies for you. Change how busy it is.', act: 'hpa', after: 'The autoscaler changed the replica count. You didn’t touch it.' },
+    { t: 'Ready for a mesh', n: 'That’s how most apps run on Kubernetes. Next: Istio, and the helper it puts next to every pod.' },
+    { ch: 'A helper in every pod', t: 'Another app', n: 'Real apps are several services calling each other. Meet cart: the frontend calls it for every visitor.' },
+    { t: 'Invisible traffic', n: 'These calls travel as plain text. Nobody checks who is calling, and anyone on the network could read them.' },
+    { t: 'Install Istio', n: 'Istio is a service mesh: a layer that manages traffic between services. Start by installing its brain.', act: 'install', after: 'istiod joined the control plane. Your pods haven’t changed yet.' },
+    { t: 'The sidecar', n: 'Istio puts a small proxy, Envoy, inside every pod next to your app. Turn it on; pods restart to get one.', act: 'inject', after: 'Every pod now has two containers: your app and its sidecar. Your code didn’t change.' },
+    { t: 'Talking through proxies', n: 'Calls now leave through one sidecar and arrive at another. In between, the traffic is encrypted automatically. That’s mTLS.' },
+    { t: 'No sidecar, no entry', n: 'A test pod without a sidecar still sends plain calls to cart, and they get through. Shut them out.', act: 'mtls', after: 'Plain calls are refused. Only pods with a sidecar and a certificate from istiod get in.' },
+    { t: 'The price', n: 'A proxy in every pod costs memory and CPU, and upgrading Istio means restarting every pod. That’s why Istio has a second mode: ambient.', end: true },
+  ];
+  INFO = {
+    node: ['a computer', 'Node', 'A machine that runs your pods. Here it fits {cap} pods. Real nodes have no screen; it’s here so you can look inside.'],
+    cluster: ['all of it together', 'Cluster', 'Your computers plus the control plane, run as one system.'],
+    cp: ['the brain', 'Control plane', 'Decides what runs where. Never runs your app itself.'],
+    'cp:api': ['the front door', 'API server', 'Every request to the cluster goes through here.'],
+    'cp:etcd': ['the memory', 'etcd', 'The database holding the state of the whole cluster.'],
+    'cp:sched': ['the matchmaker', 'Scheduler', 'Picks a computer with room for each new pod.'],
+    'cp:ctrl': ['the watcher', 'Controller', 'Compares what you asked for with what exists, and fixes the difference.'],
+    container: ['your app', 'Container', 'Your code and its dependencies, started from an image.'],
+    pod: ['the wrapper', 'Pod', 'Wraps one or more containers. Has its own IP and lives on one computer.'],
+    pending: ['waiting', 'Pending pod', 'No computer has room for it yet.'],
+    tray: ['the waiting line', 'Pending pods', 'Pods not placed on a computer yet.'],
+    deployment: ['the promise', 'Deployment', 'Keeps a set number of pod copies running.'],
+    power: ['the power button', 'Power', 'Switching off simulates a crash.'],
+    service: ['the stable address', 'Service', 'A fixed address in front of a group of pods, found by label.'],
+    visitor: ['the outside world', 'Visitors', 'People using your app.'],
+    hpa: ['the thermostat', 'Autoscaler', 'Changes the replica count based on how busy the pods are.'],
+    cpu: ['the engine', 'CPU & memory', 'What pods actually run on. The fan and lights show how much of it is in use.'],
+    'cp:istiod': ['the mesh brain', 'istiod', 'Istio’s control plane. Gives every proxy its configuration and a certificate.'],
+    sidecar: ['the bodyguard', 'Sidecar proxy', 'An Envoy proxy next to your app. Everything in and out of the pod passes through it.'],
+    slot: ['free room', 'Empty slot', 'Space where a pod can go.'],
+  };
+
+  PAL = {
+    frontend: { c: 'var(--stark-blue-500)', soft: 'var(--stark-blue-50)', dark: 'var(--stark-blue-700)', ip: '10.96.0.12' },
+    cart: { c: 'var(--stark-purple-500)', soft: 'color-mix(in oklab, var(--stark-purple-500) 12%, var(--surface-raised))', dark: 'var(--stark-purple-600)', ip: '10.96.0.31' },
+    curl: { c: 'var(--stark-ink-500)', soft: 'var(--stark-ink-100)', dark: 'var(--stark-ink-700)' },
+  };
+  canvasRef = React.createRef(); sceneRef = React.createRef(); narrRef = React.createRef(); stageRef = React.createRef();
+  state = { beat: 0, did: false, didAt: 0, beatAt: Date.now(), peek: null, pin: null, stamp: 0, hoverKey: null, fit: 1, wide: true, trail: null, travel: null, menu: false, speed: 'Normal', seen: 0, cartDeps: null, istio: false, inject: false, mtls: false, curl: false, traffic: false, level: 'Busy', hpa: false, hpaAt: 0, draft: 3, reqs: [], ...this.world(0) };
+  hits = {};
+
+  cap() { return this.props.podsPerNode ?? 4; }
+  spd() { return { Slow: 1.8, Normal: 1, Fast: 0.5 }[this.state.speed] || 1; }
+  N(i) { return { id: 'node-' + i, on: true }; }
+  ip(node) { return '10.244.' + node.split('-')[1] + '.' + (2 + Math.floor(Math.random() * 250)); }
+  mk(owner, node, phase, app = 'frontend', mesh = false) { return { id: app + '-' + Math.random().toString(36).slice(2, 7), app, mesh, owner, node, phase, t: Date.now(), failed: false, ip: node ? this.ip(node) : null }; }
+  world(b) { return { nodes: b === 0 ? [this.N(1)] : [1, 2, 3].map(i => this.N(i)), pods: [], deps: null, nodeSeq: b === 0 ? 1 : 3, acts: {} }; }
+
+  componentDidMount() { this.timer = setInterval(this.tick, 300); this.rt = setInterval(this.spawn, 60); this.attach(); window.addEventListener('keydown', this.onKey); }
+  componentWillUnmount() {
+    clearInterval(this.timer); clearInterval(this.rt); clearTimeout(this.ht); clearTimeout(this.at); window.removeEventListener('keydown', this.onKey);
+    const el = this.canvasRef.current;
+    if (el) { el.removeEventListener('click', this.onClick); el.removeEventListener('mouseover', this.onOver); el.removeEventListener('mousemove', this.onMove); el.removeEventListener('mouseleave', this.onLeave); }
+  }
+  attach = () => {
+    const el = this.canvasRef.current;
+    if (!el) { this.at = setTimeout(this.attach, 200); return; }
+    el.addEventListener('mouseover', this.onOver); el.addEventListener('mousemove', this.onMove); el.addEventListener('mouseleave', this.onLeave); el.addEventListener('click', this.onClick);
+    this.tick();
+  };
+  onKey = e => {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' && this.nextReady()) this.advance();
+    if (e.key === 'ArrowLeft' && this.state.beat > 0) this.goTo(this.state.beat - 1);
+    if (e.key === 'Escape') {
+      const now = Date.now();
+      this.escs = (this.escs || []).filter(t => now - t < 900).concat(now);
+      if (this.escs.length >= 3) { this.escs = []; this.setState({ seen: this.BEATS.length - 1, menu: true, pin: null }); return; }
+      this.setState({ menu: false, pin: null });
+    }
+    const K = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    this.kon = (this.kon || []).concat(e.key).slice(-K.length);
+    if (this.kon.join() === K.join()) { this.kon = []; this.setState({ seen: this.BEATS.length - 1, menu: true }); }
+  };
+  onMove = e => { this.mouse = { x: e.clientX, y: e.clientY }; };
+  onOver = e => {
+    this.mouse = { x: e.clientX, y: e.clientY };
+    const t = e.target.closest && e.target.closest('[data-explain]');
+    const key = t ? t.getAttribute('data-explain') : null;
+    if (key === this.curKey) return;
+    this.curKey = key; clearTimeout(this.ht);
+    this.setState({ hoverKey: key, peek: null });
+    if (key) this.ht = setTimeout(() => this.setState(s => ({ peek: key, stamp: s.stamp + 1 })), this.props.hoverDelay ?? 1000);
+  };
+  onLeave = () => { this.curKey = null; clearTimeout(this.ht); this.setState({ hoverKey: null, peek: null }); };
+  onClick = e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('button, [data-action="1"]')) return;
+    const narr = this.narrRef.current;
+    const t = e.target.closest('[data-explain]');
+    if (t) { clearTimeout(this.ht); const key = t.getAttribute('data-explain'); this.setState(s => ({ pin: key, peek: null, stamp: s.pin === key ? s.stamp : s.stamp + 1, menu: false })); return; }
+    if (narr && narr.contains(e.target)) return;
+    if (this.state.pin || this.state.menu) this.setState({ pin: null, menu: false });
+  };
+
+  info(key) {
+    const s = this.state, [kind, ...rest] = key.split(':'), id = rest.join(':');
+    const base = kind === 'cp' && id ? this.INFO[key] : this.INFO[kind];
+    if (!base) return null;
+    const out = { kicker: base[0], term: base[1], text: base[2].replace('{cap}', this.cap()) };
+    if (kind === 'node') { const n = s.nodes.find(x => x.id === id); if (!n) return null; const c = s.pods.filter(p => p.node === id).length; out.status = `${id} · ${n.on ? 'on' : 'off'} · ${c} of ${this.cap()} slots used`; }
+    if (kind === 'pod') {
+      const p = s.pods.find(x => x.id === id); if (!p) return null;
+      out.status = `${p.id} · ${{ Pending: 'waiting', ContainerCreating: 'starting', Running: 'running', Terminating: 'shutting down', Unknown: 'unreachable' }[p.phase]}${p.node ? ' on ' + p.node : ''}`;
+      if (s.beat >= 11 && p.ip) out.status += ' · IP ' + p.ip;
+      out.hint = p.app === 'curl' ? 'A test pod with no sidecar.' : p.owner ? 'Owned by the Deployment: replaced if it dies.' : 'No owner: if it dies, it stays dead.';
+    }
+    if (kind === 'service') { const app = id || 'frontend'; out.status = `${app} · ${this.PAL[app].ip} · ${s.pods.filter(p => p.app === app && p.phase === 'Running').length} ready pods`; }
+    if (kind === 'hpa') out.status = `now keeping ${s.deps} copies`;
+    if (kind === 'deployment') out.status = `wants ${s.deps} · has ${s.pods.filter(p => p.owner && p.app === 'frontend' && p.phase === 'Running').length} running`;
+    return out;
+  }
+
+  nextReady() {
+    const s = this.state, B = this.BEATS[s.beat], now = Date.now();
+    if (B.end || s.travel) return false;
+    return B.act ? s.did && now - s.didAt > 1400 : now - s.beatAt > (this.props.pathDelay ?? 4000);
+  }
+
+  layout() {
+    const c = this.canvasRef.current, sc = this.sceneRef.current, st = this.stageRef.current, nr = this.narrRef.current;
+    if (!c || !sc || !st) return {};
+    const out = {};
+    const wide = c.clientWidth >= 1000 || (this.BEATS[this.state.beat].act === 'apply' && c.clientWidth >= 720);
+    if (wide !== this.state.wide) out.wide = wide;
+    const cur = this.state.fit || 1, r = sc.getBoundingClientRect();
+    const natH = r.height / cur, natW = r.width / cur;
+    const cs = getComputedStyle(st), aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const max = this.state.beat === 0 ? 1.5 : 1.15;
+    const f = Math.max(0.3, Math.min(max, ah / natH, aw / natW));
+    if (natH > 0 && Math.abs(f - cur) > 0.04) out.fit = f;
+    this.geo = null;
+    if (this.state.beat >= 12) {
+      const cr = c.getBoundingClientRect(), ctr = el => { const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2 - cr.left, t: r.top - cr.top, b: r.bottom - cr.top }; };
+      const g = { svc: {}, pods: {} };
+      c.querySelectorAll('[data-explain^="service"]').forEach(el => { const k = el.getAttribute('data-explain'); g.svc[k === 'service' ? 'frontend' : k.split(':')[1]] = ctr(el); });
+      const vis = c.querySelector('[data-explain="visitor"]');
+      if (vis) { const vr = vis.getBoundingClientRect(); g.v = { x: vr.right - 36 - cr.left, y: vr.bottom - 4 - cr.top }; }
+      this.state.pods.forEach(p => { const el = c.querySelector(`[data-explain="pod:${p.id}"]`); if (el) { const r = el.getBoundingClientRect(); g.pods[p.id] = { x: (r.left + r.right) / 2 - cr.left, y: r.top + 4 - cr.top }; } });
+      if (g.svc.frontend) this.geo = g;
+    }
+    return out;
+  }
+
+  tick = () => {
+    const s = this.state, now = Date.now(), CAP = this.cap(), k = this.spd();
+    let pods = s.pods.map(p => ({ ...p }));
+    const acts = { ...s.acts }, flash = (key, warn) => { acts[key] = { t: now, warn }; acts.api = { t: now }; acts.etcd = { t: now }; };
+    const nodeOf = id => s.nodes.find(n => n.id === id);
+    pods.forEach(p => { const n = p.node && nodeOf(p.node); if (n && !n.on && !['Unknown', 'Terminating'].includes(p.phase)) { p.phase = 'Unknown'; p.t = now; } });
+    pods = pods.filter(p => {
+      const age = now - p.t;
+      if (p.phase === 'Terminating' && age > 700 * k) return false;
+      if (p.phase === 'Unknown' && age > 2600 * k) { flash('ctrl'); return false; }
+      if (p.phase === 'Unknown' && nodeOf(p.node) && nodeOf(p.node).on) { p.phase = 'Running'; p.t = now; }
+      if (p.phase === 'ContainerCreating' && age > 1000 * k) { p.phase = 'Running'; p.t = now; }
+      return true;
+    });
+    let deps = s.deps, hpaAt = s.hpaAt, did = s.did, didAt = s.didAt;
+    if (s.hpa) {
+      const load = { Quiet: 100, Busy: 250, Rush: 400 }[s.level], want = Math.max(2, Math.min(10, Math.ceil(load / 50)));
+      if (want !== deps && now - hpaAt > 2200 * k) { deps = want; hpaAt = now; flash('hpa'); if (s.beat === 16 && !did) { did = true; didAt = now; } }
+    }
+    [['frontend', deps], ['cart', s.cartDeps]].forEach(([app, want]) => {
+      if (want == null) return;
+      const live = pods.filter(p => p.owner && p.app === app && p.phase !== 'Terminating');
+      if (live.length < want) { for (let i = live.length; i < want; i++) pods.push(this.mk(true, null, 'Pending', app, s.inject)); flash('ctrl'); if (s.inject) flash('istiod'); }
+      else if (live.length > want) { [...live].sort((a, b) => (a.node ? 1 : 0) - (b.node ? 1 : 0) || b.t - a.t).slice(0, live.length - want).forEach(p => { p.phase = 'Terminating'; p.t = now; }); flash('ctrl'); }
+    });
+    if (s.inject && !pods.some(p => p.owner && ['Pending', 'ContainerCreating'].includes(p.phase))) {
+      const old = pods.find(p => p.owner && !p.mesh && p.phase === 'Running');
+      if (old) { old.phase = 'Terminating'; old.t = now; flash('ctrl'); }
+    }
+    pods.filter(p => !p.node && p.phase === 'Pending' && now - p.t > 700 * k).forEach(p => {
+      const c = s.nodes.filter(n => n.on).map(n => ({ n, c: pods.filter(q => q.node === n.id).length })).filter(x => x.c < CAP).sort((a, b) => a.c - b.c);
+      if (c.length) { p.node = c[0].n.id; p.ip = this.ip(p.node); p.phase = 'ContainerCreating'; p.t = now; flash('sched'); }
+      else if (!p.failed) { p.failed = true; flash('sched', true); }
+    });
+    const extra = this.layout(), cv = this.canvasRef.current;
+    const gone = k => cv && !cv.querySelector(`[data-explain="${k}"]`);
+    if (s.peek && gone(s.peek)) extra.peek = null;
+    if (s.pin && gone(s.pin)) extra.pin = null;
+    this.setState({ pods, acts, deps, hpaAt, did, didAt, ...extra });
+  };
+
+  spawn = () => {
+    const s = this.state, g = this.geo; if (!s.traffic || s.travel || !g) return;
+    const now = Date.now(), k = this.spd();
+    const reqs = s.reqs.filter(r => now - r.born < r.dur + 60);
+    let changed = reqs.length !== s.reqs.length;
+    this.rr = this.rr || {}; this.last = this.last || {};
+    const pick = app => { const e = s.pods.filter(p => p.app === app && p.phase === 'Running' && g.pods[p.id]); if (!e.length) return null; this.rr[app] = ((this.rr[app] || 0) + 1) % e.length; return e[this.rr[app]]; };
+    const send = (key, gap, build) => { if (now - (this.last[key] || 0) > gap * k) { this.last[key] = now; const r = build(); if (r) { reqs.push({ id: now + Math.random(), born: now, ...r }); changed = true; } } };
+    const hop = (a, sv, pp) => `M${a.x} ${a.y} C${a.x} ${a.y - 60}, ${sv.x} ${sv.b + 60}, ${sv.x} ${sv.b} C${sv.x} ${sv.b + 50}, ${pp.x} ${pp.y - 50}, ${pp.x} ${pp.y}`;
+    const fs = g.svc.frontend, cs = g.svc.cart;
+    const vgap = s.hpa ? { Quiet: 900, Busy: 380, Rush: 170 }[s.level] : 650;
+    if (g.v && fs) send('v', vgap, () => { const p = pick('frontend'); if (!p) return null; const pp = g.pods[p.id]; this.hits[p.id] = now + 1400 * k;
+      return { dur: 1400 * k, kind: 'visit', d: `M${g.v.x} ${g.v.y} C${g.v.x} ${g.v.y + 70}, ${fs.x} ${fs.t - 70}, ${fs.x} ${fs.t} L${fs.x} ${fs.b} C${fs.x} ${fs.b + 50}, ${pp.x} ${pp.y - 50}, ${pp.x} ${pp.y}` }; });
+    if (cs && s.cartDeps) send('c', 900, () => { const f = pick('frontend'), p = pick('cart'); if (!f || !p) return null; this.hits[p.id] = now + 1500 * k;
+      return { dur: 1500 * k, kind: f.mesh && p.mesh ? 'mtls' : 'plain', d: hop(g.pods[f.id], cs, g.pods[p.id]) }; });
+    if (cs && s.curl) send('u', 1200, () => { const u = s.pods.find(p => p.app === 'curl' && p.phase === 'Running' && g.pods[p.id]), p = pick('cart'); if (!u || !p) return null;
+      if (!s.mtls) this.hits[p.id] = now + 1500 * k;
+      return { dur: 1500 * k, kind: s.mtls ? 'blocked' : 'plain', d: hop(g.pods[u.id], cs, g.pods[p.id]) }; });
+    if (changed) this.setState({ reqs });
+  };
+
+  flowEl() {
+    const g = this.geo, s = this.state; if (!g || s.beat < 12 || s.travel) return null;
+    const h = React.createElement, lines = [];
+    Object.entries(g.svc).forEach(([app, sv]) => s.pods.filter(p => p.app === app && p.phase === 'Running' && g.pods[p.id]).forEach(p => { const pp = g.pods[p.id];
+      lines.push(h('path', { key: app + p.id, d: `M${sv.x} ${sv.b} C${sv.x} ${sv.b + 50}, ${pp.x} ${pp.y - 50}, ${pp.x} ${pp.y}`, fill: 'none', stroke: app === 'cart' ? 'var(--stark-purple-500)' : 'var(--stark-ink-400)', strokeWidth: 1.5, opacity: 0.4 })); }));
+    if (s.traffic && g.v && g.svc.frontend) { const fs = g.svc.frontend; lines.push(h('path', { key: 'v', d: `M${g.v.x} ${g.v.y} C${g.v.x} ${g.v.y + 70}, ${fs.x} ${fs.t - 70}, ${fs.x} ${fs.t}`, fill: 'none', stroke: 'var(--stark-ink-400)', strokeWidth: 1.5, opacity: 0.5 })); }
+    const sz = Math.max(6, Math.round(10 * Math.min(1, s.fit)));
+    const dot = { visit: ['var(--brand)', 'var(--stark-ink-900)', 'none'], plain: ['var(--surface-raised)', 'var(--stark-ink-900)', 'none'], mtls: ['var(--stark-green-500)', 'var(--stark-green-600)', '0 0 0 3px rgba(46,158,100,0.3)'], blocked: ['var(--danger)', 'var(--stark-red-600)', '0 0 0 3px rgba(215,68,62,0.3)'] };
+    return h('div', { style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 3 } },
+      h('svg', { style: { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' } }, lines),
+      s.reqs.map(r => { const d = dot[r.kind] || dot.visit; return h('div', { key: r.id, style: { position: 'absolute', left: 0, top: 0, width: sz, height: sz, borderRadius: '50%', background: d[0], border: '1.5px solid ' + d[1], boxShadow: d[2], offsetPath: `path("${r.d}")`, offsetRotate: '0deg', animation: r.kind === 'blocked' ? `kl-move ${r.dur}ms var(--ease-in-out) forwards, kl-fade 300ms ${r.dur * 0.7}ms reverse forwards` : `kl-move ${r.dur}ms var(--ease-in-out) forwards` } }); }));
+  }
+
+  goTo = b => {
+    if (b < 0 || b >= this.BEATS.length) return;
+    const s = this.state;
+    let nodes = s.nodes, pods = s.pods, deps = s.deps, nodeSeq = s.nodeSeq;
+    if (b === 0) { nodes = [this.N(1)]; nodeSeq = 1; }
+    else if (nodes.length < 3 || b <= 2) { nodes = [1, 2, 3].map(i => this.N(i)); nodeSeq = 3; }
+    if (b !== 9) nodes = nodes.map(n => ({ ...n, on: true }));
+    if (b <= 4) { pods = []; deps = null; }
+    if (b === 5) { deps = null; pods = pods.filter(p => !p.owner && p.phase !== 'Terminating'); if (!pods.length) pods = [this.mk(false, 'node-1', 'Running')]; }
+    if (b >= 6) { pods = pods.filter(p => p.owner); if (deps == null || b <= 7 || (b >= 11 && b <= 15) || b >= 18) deps = 3; }
+    if (b < 18) pods = pods.filter(p => p.app === 'frontend');
+    pods = pods.map(p => ({ ...p, mesh: b >= 22 && !!p.owner }));
+    pods = pods.filter(p => p.app !== 'curl');
+    if (b >= 23) pods = [...pods, this.mk(false, 'node-3', 'Running', 'curl')];
+    this.setState({ traffic: b >= 14, level: b >= 16 ? 'Quiet' : 'Busy', hpa: b === 16 || b === 17, hpaAt: Date.now(), cartDeps: b >= 18 ? 2 : null, istio: b >= 21, inject: b >= 22, mtls: b >= 24, curl: b >= 23, draft: deps || 3, reqs: [] });
+    this.setState({ beat: b, did: false, beatAt: Date.now(), peek: null, pin: null, trail: null, nodes, pods, deps, nodeSeq, menu: false, seen: Math.max(s.seen, b) });
+  };
+  advance = () => {
+    if (this.state.travel || this.state.beat >= this.BEATS.length - 1) return;
+    this.setState({ travel: 'out', trail: null });
+    setTimeout(() => {
+      this.goTo(this.state.beat + 1);
+      this.setState({ travel: 'in' });
+      setTimeout(() => this.setState({ travel: null }), 40);
+    }, 420);
+  };
+
+  markDid = s => ({ did: true, didAt: s.did ? s.didAt : Date.now() });
+  runPod = () => this.setState(s => ({ pods: [...s.pods, this.mk(false, null, 'Pending')], ...this.markDid(s), acts: { ...s.acts, api: { t: Date.now() } } }));
+  deletePod = id => this.setState(s => {
+    const p = s.pods.find(x => x.id === id); if (!p || p.phase !== 'Running') return null;
+    return { pods: s.pods.map(x => x.id === id ? { ...x, phase: 'Terminating', t: Date.now() } : x), ...([5, 7, 11, 14].includes(s.beat) ? this.markDid(s) : {}), acts: { ...s.acts, api: { t: Date.now() } } };
+  });
+  deleteAny = () => { const r = this.state.pods.filter(p => p.phase === 'Running'); if (r.length) this.deletePod(r[Math.floor(Math.random() * r.length)].id); };
+  scale = d => this.setState(s => { const n = Math.max(1, Math.min(14, s.deps + d)); return { deps: n, ...(s.beat === 8 && n > 3 ? this.markDid(s) : {}) }; });
+  startTraffic = () => this.setState(s => ({ traffic: true, ...(s.beat === 13 ? this.markDid(s) : {}) }));
+  installIstio = () => this.setState(s => ({ istio: true, ...this.markDid(s), acts: { ...s.acts, istiod: { t: Date.now() }, api: { t: Date.now() } } }));
+  enableSidecars = () => this.setState(s => ({ inject: true, ...this.markDid(s), acts: { ...s.acts, istiod: { t: Date.now() } } }));
+  requireMtls = () => this.setState(s => ({ mtls: true, ...this.markDid(s), acts: { ...s.acts, istiod: { t: Date.now() } } }));
+  setLevel = v => this.setState({ level: v });
+  apply = () => this.setState(s => ({ deps: s.draft, ...(s.beat === 15 && s.draft !== s.deps ? this.markDid(s) : {}), acts: { ...s.acts, api: { t: Date.now() }, etcd: { t: Date.now() } } }));
+  addNode = () => this.setState(s => s.nodes.length >= 5 ? null : { nodes: [...s.nodes, this.N(s.nodeSeq + 1)], nodeSeq: s.nodeSeq + 1 });
+  power = id => this.setState(s => { const n = s.nodes.find(x => x.id === id); return { nodes: s.nodes.map(x => x.id === id ? { ...x, on: !x.on } : x), ...(s.beat === 9 && n.on ? this.markDid(s) : {}) }; });
+
+  words(text, delay, step, style) {
+    const h = React.createElement;
+    return h('span', { style: { animation: `kl-fade 500ms ${delay}ms var(--ease-out) both`, ...style } }, text);
+  }
+
+  infoEl(key, pinned, stamp) {
+    const info = this.info(key); if (!info) return null;
+    const h = React.createElement, wide = this.state.wide;
+    return h('div', { key: 'i' + stamp + key, style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+      h('div', { style: { fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-3)', animation: 'kl-fade 300ms both' } }, info.kicker),
+      h('div', null, h('span', { style: { fontSize: wide ? 40 : 30, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, backgroundImage: 'linear-gradient(var(--stark-yellow-300), var(--stark-yellow-300))', backgroundRepeat: 'no-repeat', backgroundPosition: '0 88%', backgroundSize: '0% 40%', animation: 'kl-fade 300ms both, kl-swipe 360ms 140ms var(--ease-out) forwards' } }, info.term)),
+      h('p', { style: { margin: 0, fontFamily: 'var(--font-serif)', fontSize: wide ? 22 : 18, lineHeight: 1.45, color: 'var(--fg-1)', textWrap: 'pretty' } }, this.words(info.text, 120, 12)),
+      info.status ? h('div', { style: { fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--fg-3)', animation: 'kl-fade 400ms 200ms both' } }, info.status) : null,
+      info.hint ? h('div', { style: { fontSize: 14, fontWeight: 600, color: 'var(--brand-press)', animation: 'kl-fade 400ms 260ms both' } }, info.hint) : null,
+      pinned ? null : h('div', { style: { fontSize: 13, color: 'var(--fg-4)', animation: 'kl-fade 400ms 320ms both' } }, 'Click to pin'));
+  }
+
+  renderVals() {
+    const s = this.state, b = s.beat, B = this.BEATS[b], CAP = this.cap(), now = Date.now(), h = React.createElement;
+    const RING = '3px solid var(--stark-yellow-300)', NONE = '3px solid transparent';
+    const ol = key => s.hoverKey === key || s.pin === key ? RING : NONE;
+    const hot = key => s.acts[key] && now - s.acts[key].t < 1300;
+    const PULSE = 'kl-pulse 1.6s infinite';
+    const pending = s.pods.filter(p => !p.node && p.phase !== 'Terminating');
+    const canDelete = this.BEATS[b].act === 'delete';
+    const g = this.geo;
+
+    const podView = p => {
+      const P = this.PAL[p.app] || this.PAL.frontend;
+      const st = {
+        ContainerCreating: [P.soft, P.c, 0.55, 'scale(0.82)', P.c],
+        Running: [P.soft, P.c, 1, 'scale(1)', P.c],
+        Terminating: ['color-mix(in oklab, var(--danger) 16%, var(--surface-raised))', 'var(--danger)', 0.15, 'scale(0.7)', 'var(--danger)'],
+        Unknown: ['var(--stark-ink-700)', 'var(--stark-ink-500)', 0.6, 'scale(0.94)', 'var(--stark-ink-500)'],
+      }[p.phase] || ['transparent', 'var(--stark-ink-400)', 0.5, 'scale(0.9)', 'var(--stark-ink-400)'];
+      const clickable = canDelete && p.phase === 'Running';
+      const onDelete = e => { if (e) e.stopPropagation(); this.deletePod(p.id); };
+      const hit = this.hits[p.id] && now >= this.hits[p.id] && now - this.hits[p.id] < 500 && p.phase === 'Running';
+      return { isPod: true, isEmpty: false, key: 'pod:' + p.id, bg: hit ? 'color-mix(in oklab, var(--success) 22%, var(--surface-raised))' : st[0], stroke: hit ? 'var(--stark-green-600)' : st[1],
+        glow: hit ? '0 0 12px rgba(46,158,100,0.6)' : 'none',
+        labelText: b >= 11 && p.ip ? p.ip : 'pod', labelFont: b >= 11 && p.ip ? 'var(--font-mono)' : 'var(--font-sans)', opacity: st[2], transform: st[3], ctr: st[4], label: p.phase === 'Unknown' ? 'var(--stark-ink-300)' : P.dark, appName: p.app, mesh: !!p.mesh, sideKey: 'sidecar:' + p.id, sideOutline: ol('sidecar:' + p.id),
+        canDelete: clickable, onDelete, outline: ol('pod:' + p.id), pulse: clickable && (b === 5 || b === 7) && !s.did ? PULSE : 'none' };
+    };
+
+    const nodes = s.nodes.map(n => {
+      const on = s.pods.filter(p => p.node === n.id), slots = on.map(podView);
+      for (let i = slots.length; i < Math.max(CAP, on.length); i++) slots.push({ isPod: false, isEmpty: true, key: `slot:${n.id}:${i}`, outline: ol(`slot:${n.id}:${i}`), border: n.on ? 'var(--stark-ink-200)' : 'transparent' });
+      const live = b >= 9;
+      return { id: n.id, key: 'node:' + n.id, outline: ol('node:' + n.id), slots,
+        screen: n.on ? 'var(--stark-paper)' : 'var(--stark-ink-900)', interior: n.on ? 'radial-gradient(120% 90% at 30% 0%, #2a3550 0%, var(--stark-ink-800) 60%)' : 'var(--stark-ink-900)',
+        fan: n.on ? `kl-spin ${Math.max(0.35, 1.6 - on.length * 0.3)}s linear infinite` : 'none',
+        hub: n.on ? 'var(--stark-green-500)' : 'var(--stark-ink-600)', hubGlow: n.on ? '0 0 8px var(--stark-green-500)' : 'none',
+        ram: Array.from({ length: 4 }, (_, i) => { const lit = n.on && i < Math.ceil(on.length / CAP * 4); return { led: lit ? 'var(--stark-blue-300)' : n.on ? 'var(--stark-ink-500)' : 'var(--stark-ink-700)', glow: lit ? '0 -2px 8px rgba(111,164,255,0.6)' : 'none' }; }),
+        lcd: n.on ? (b >= 4 ? `${on.length}/${CAP}` : 'ON') : '', lcdFg: 'var(--stark-blue-300)',
+        cpuKey: 'cpu:' + n.id, cpuOutline: ol('cpu:' + n.id),
+        ring: n.on ? 'var(--stark-green-500)' : 'var(--stark-ink-700)', ringGlow: n.on ? '0 0 8px rgba(46,158,100,0.55)' : 'none', bar: n.on ? 'var(--stark-ink-100)' : 'var(--stark-ink-800)', barFg: n.on ? 'var(--fg-2)' : 'var(--stark-ink-500)',
+        specs: n.on ? '2 CPU · 4 GB' : 'no signal',
+        dot: n.on ? 'var(--stark-green-500)' : 'var(--stark-ink-300)', glow: n.on ? '0 0 5px var(--stark-green-500)' : 'none',
+        status: !n.on ? 'off' : b >= 4 ? `${on.length} of ${CAP}` : '',
+        powerKey: 'power:' + n.id, powerOutline: ol('power:' + n.id), powerCursor: 'pointer', powerAction: live ? '1' : '0',
+        pulse: b === 9 && !s.did && n.on ? PULSE : 'none',
+        onPower: e => { if (e) e.stopPropagation(); if (live) this.power(n.id); } };
+    });
+
+    const cp = [['api', 'API server'], ['etcd', 'etcd'], ['sched', 'Scheduler'], ['ctrl', 'Controller'], ...(s.istio ? [['istiod', 'istiod']] : [])].map(([k, name]) => {
+      const on = hot(k), warn = on && s.acts[k].warn;
+      return { key: 'cp:' + k, name, outline: ol('cp:' + k), bg: warn ? 'color-mix(in oklab, var(--danger) 12%, var(--surface-raised))' : on ? 'var(--stark-yellow-300)' : 'var(--surface-canvas)', border: warn ? 'var(--danger)' : on ? 'var(--border-strong)' : 'var(--border-soft)' };
+    });
+
+    let after = s.did ? B.after : null;
+    if (b === 8 && s.did) after = pending.length ? 'The computers are full. Add one and the waiting pods move in.' : 'More pods, same computers.';
+    const big = s.wide ? 24 : 19;
+    const narration = h('div', { key: 'n' + b + '-' + !!after, style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+      h('p', { style: { margin: 0, fontFamily: 'var(--font-serif)', fontSize: big, lineHeight: 1.45, color: 'var(--fg-1)', textWrap: 'pretty' } }, this.words(B.n, 80, 22)),
+      after ? h('p', { style: { margin: 0, fontSize: s.wide ? 17 : 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--fg-1)' } },
+        h('span', { style: { backgroundImage: 'linear-gradient(var(--stark-yellow-300), var(--stark-yellow-300))', backgroundRepeat: 'no-repeat', backgroundPosition: '0 88%', backgroundSize: '0% 38%', animation: 'kl-swipe 900ms 300ms var(--ease-out) forwards', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' } }, after)) : null);
+
+    const cam = s.travel === 'out' ? ['translate(-70px, -30px) scale(0.96)', 0.25, 'transform 420ms var(--ease-in-out), opacity 420ms'] : s.travel === 'in' ? ['translate(70px, 30px) scale(1.03)', 0.25, 'none'] : ['none', 1, 'transform 700ms var(--ease-out), opacity 600ms'];
+    const addable = s.nodes.length < 5 && (b === 8 || b === 9 || pending.length > 0);
+    const running = s.pods.filter(p => p.owner && p.app === 'frontend' && p.phase === 'Running').length;
+    const nextReady = this.nextReady();
+    return {
+      canvasRef: this.canvasRef, sceneRef: this.sceneRef, narrRef: this.narrRef, stageRef: this.stageRef,
+      dir: s.wide ? 'row' : 'column', narrW: s.wide ? 'clamp(320px, 34vw, 400px)' : '100%', narrPad: s.wide ? '40px 8px 40px 48px' : '28px 64px 4px 28px',
+      stagePad: s.wide ? '56px 48px 96px 24px' : '12px 24px 88px',
+      fit: s.fit, camTransform: cam[0], camOpacity: cam[1], camTransition: cam[2],
+      panelEl: (s.peek || s.pin) ? this.infoEl(s.peek || s.pin, !s.peek && !!s.pin, s.stamp) : h('div', { key: 'story' + b, style: { display: 'flex', flexDirection: 'column', gap: 12 } }, h('div', { style: { fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-3)' } }, B.t), narration),
+      flowEl: this.flowEl(),
+      showYaml: B.act === 'apply' && !s.peek && !s.pin, draft: s.draft, draftUp: () => this.setState(x => ({ draft: Math.min(12, x.draft + 1) })), draftDown: () => this.setState(x => ({ draft: Math.max(1, x.draft - 1) })),
+      apply: this.apply, applyPulse: s.draft !== s.deps ? PULSE : 'none', yamlNote: s.draft !== s.deps ? 'not applied' : 'in sync',
+      actTraffic: B.act === 'traffic' && !s.traffic, startTraffic: this.startTraffic,
+      showLevels: B.act === 'hpa', level: s.level, levelOptions: ['Quiet', 'Busy', 'Rush'], setLevel: this.setLevel,
+      showVisitor: b >= 12, visOutline: ol('visitor'), showSvc: b >= 12, services: [['frontend', 'service'], ...(s.cartDeps ? [['cart', 'service:cart']] : [])].map(([app, key]) => ({ key, name: app, ip: this.PAL[app].ip, color: this.PAL[app].c, outline: ol(key) })),
+      actInstall: B.act === 'install' && !s.istio, installIstio: this.installIstio, actInject: B.act === 'inject' && !s.inject, enableSidecars: this.enableSidecars, actMtls: B.act === 'mtls' && !s.mtls, requireMtls: this.requireMtls,
+      showHpa: s.hpa, hpaOutline: ol('hpa'), hpaBg: hot('hpa') ? 'var(--stark-yellow-300)' : 'var(--surface-raised)',
+      cpuW: (() => { const r = Math.max(1, running); return Math.min(100, Math.round({ Quiet: 100, Busy: 250, Rush: 400 }[s.level] / r)) + '%'; })(),
+      cpuColor: Math.round({ Quiet: 100, Busy: 250, Rush: 400 }[s.level] / Math.max(1, running)) > 70 ? 'var(--warning)' : 'var(--success)',
+      showApp: b >= 3, appOutline: ol('container'),
+      clusterStroke: b >= 1 ? 'var(--stark-ink-400)' : 'transparent', clusterBg: b >= 1 ? 'var(--surface-canvas)' : 'transparent', clusterOutline: b >= 1 ? ol('cluster') : NONE, showClusterLabel: b >= 1,
+      showTop: b >= 2, cp, cpOutline: ol('cp'),
+      showDep: b >= 6, depOutline: ol('deployment'), replicas: s.deps, scaleUp: () => this.scale(1), scaleDown: () => this.scale(-1), upPulse: b === 8 && !s.did ? PULSE : 'none',
+      depStatus: running === s.deps ? `${running} of ${s.deps} running` : `${running} of ${s.deps} running · fixing…`, depStatusColor: running === s.deps ? 'var(--stark-green-600)' : 'var(--stark-orange-600)',
+      showTray: b >= 4, trayOutline: ol('tray'), pending: pending.map(p => ({ key: 'pending:' + p.id, outline: ol('pending:' + p.id) })),
+      nodes, nodeCols: `repeat(${Math.min(3, s.nodes.length + (addable ? 1 : 0))}, 232px)`, canAddNode: addable, addNode: this.addNode, addPulse: pending.length ? PULSE : 'none',
+      firstHint: b === 0 && !s.pin && !s.peek,
+      actRun: B.act === 'run', actDelete: B.act === 'delete', actPulse: s.did ? 'none' : PULSE, runPod: this.runPod, deleteAny: this.deleteAny,
+      isEnd: !!B.end, restart: () => this.goTo(0),
+      showNext: nextReady && !s.travel, nextTitle: nextReady ? (this.BEATS[b + 1].ch ? 'New chapter: ' + this.BEATS[b + 1].ch : this.BEATS[b + 1].t) : '', advance: this.advance,
+      menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }),
+      story: this.BEATS.map((x, i) => ({ title: x.t, hasHead: i === 0 || !!x.ch, head: i === 0 ? 'The basics' : x.ch, onClick: () => i <= s.seen + 1 && this.goTo(i), opacity: i <= s.seen ? 1 : 0.4, bg: i === b ? 'var(--surface-sunken)' : 'transparent', weight: i === b ? 800 : 500, dot: i < b ? 'var(--stark-ink-700)' : i === b ? 'var(--brand)' : 'var(--stark-ink-200)' })),
+      speed: s.speed, speedOptions: ['Slow', 'Normal', 'Fast'], setSpeed: v => this.setState({ speed: v }),
+    };
+  }
+}
+</script>
+</body>
+</html>
