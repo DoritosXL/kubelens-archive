@@ -6,10 +6,12 @@ import { APPS, NO_RING, pulse } from '../story/palette';
 import { HPA_MAX, HPA_MIN, HPA_TARGET, LOAD } from '../sim/sim';
 import type { AppName, ComponentKey, SimState } from '../sim/types';
 import { NodeMonitor } from './NodeMonitor';
+import { LiveToggle } from './LiveToggle';
 import { pressable } from '../hooks/pressable';
 
 export interface SceneHandlers {
   deletePod: (id: string) => void;
+  setLive: (on: boolean) => void;
   power: (id: string) => void;
   scale: (delta: number) => void;
   addNode: () => void;
@@ -41,8 +43,8 @@ const CP: Array<[ComponentKey, string]> = [
   ['ctrl', 'Controller'],
 ];
 
-/** The live visitors column is on screen (from the Service beat, unless hidden in the menu). */
-export const showsVisitors = (s: SimState) => s.visitors && s.beat >= at('service');
+/** Visitors are part of the scene from the Service beat on. */
+const hasVisitorColumn = (s: SimState) => s.beat >= at('service');
 
 export function Scene({ sim: s, now, outline, isHit, on }: Props) {
   const b = s.beat;
@@ -63,13 +65,17 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
   const load = Math.round(LOAD[s.level] / Math.max(1, running));
   const cpu = `${Math.min(100, load)}%`;
 
-  const services: Array<[AppName, string]> = [['frontend', 'service'], ...(s.cartDeps ? [['cart', 'service:cart'] as [AppName, string]] : [])];
+  // frontend's Service sits on the right, nearest the visitors, so their line
+  // never crosses another Service.
+  const services: Array<[AppName, string]> = [...(s.cartDeps ? [['cart', 'service:cart'] as [AppName, string]] : []), ['frontend', 'service']];
   const cpChips = [...CP, ...(s.istio ? [['istiod', 'istiod'] as [ComponentKey, string]] : [])];
 
+  const column = hasVisitorColumn(s);
+
   return (
-    <>
+    <div className={column ? 'kl-track kl-track--column' : 'kl-track'}>
       {/* Mirrors the visitors column so the cluster stays centred. */}
-      <div aria-hidden />
+      {column && <div aria-hidden />}
       <div className="kl-scene__main">
       {b >= at('app') && (
         <div style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -335,16 +341,17 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
         </div>
       </div>
       </div>
-      {showsVisitors(s) ? (
+      {column && (
         <aside data-explain="visitor" className="kl-visitors" style={{ outline: outline('visitor') }}>
-          <div className="kl-visitors__screen">
-            <div className="kl-visitors__bar" />
+          <div className="kl-visitors__device">
+            <div className="kl-visitors__screen">
+              <div className="kl-visitors__bar" />
+            </div>
+            <LiveToggle on={s.animations} onChange={on.setLive} />
           </div>
           <span className="kl-visitors__label">visitors</span>
         </aside>
-      ) : (
-        <div aria-hidden />
       )}
-    </>
+    </div>
   );
 }

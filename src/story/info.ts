@@ -20,7 +20,7 @@ const INFO: Record<string, [string, string, string]> = {
   deployment: ['the promise', 'Deployment', 'Keeps a set number of pod copies running.'],
   power: ['the power button', 'Power', 'Switching off simulates a crash.'],
   service: ['the stable address', 'Service', 'A fixed address in front of a group of pods, found by label.'],
-  visitor: ['the outside world', 'Visitors', 'People using your app.'],
+  visitor: ['the outside world', 'Visitors', 'People using your app. The light on their screen turns live traffic on (green) or off (red).'],
   hpa: ['the thermostat', 'Autoscaler', 'Changes the replica count based on how busy the pods are.'],
   sidecar: ['the bodyguard', 'Sidecar proxy', 'An Envoy proxy next to your app. Everything in and out of the pod passes through it.'],
   slot: ['free room', 'Empty slot', 'Space where a pod can go.'],

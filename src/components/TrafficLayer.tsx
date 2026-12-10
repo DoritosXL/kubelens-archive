@@ -34,10 +34,12 @@ interface Props {
   sim: SimState;
   fit: number;
   hits: Hits;
+  /** Service whose routes to draw while traffic is paused (hovered or pinned). */
+  focus: AppName | null;
 }
 
 /** Faint Service→pod lines plus request dots travelling along them. */
-export function TrafficLayer({ geo, sim, fit, hits }: Props) {
+export function TrafficLayer({ geo, sim, fit, hits, focus }: Props) {
   const [reqs, setReqs] = useState<Request[]>([]);
   const latest = useRef({ geo, sim });
   latest.current = { geo, sim };
@@ -47,7 +49,10 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
   useEffect(() => {
     const id = window.setInterval(() => {
       const { geo: g, sim: s } = latest.current;
-      if (!s.traffic) return;
+      if (!s.traffic || !s.animations) {
+        setReqs(prev => (prev.length ? [] : prev));
+        return;
+      }
       const now = Date.now();
       const k = SPEED_FACTOR[s.speed];
       const fresh: Request[] = [];
@@ -69,7 +74,7 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
       const cs = g.svc.cart;
       const vgap = s.hpa ? VISIT_GAP[s.level] : 650;
 
-      if (s.visitors && g.visitor && fs)
+      if (g.visitor && fs)
         send('visit', vgap, () => {
           const p = pick('frontend');
           if (!p) return null;
@@ -115,40 +120,133 @@ export function TrafficLayer({ geo, sim, fit, hits }: Props) {
     return () => window.clearInterval(id);
   }, [hits]);
 
-  const lines: Array<{ key: string; d: string; stroke: string; opacity: number }> = [];
+  const still = !sim.animations;
+  const lines: Line[] = [];
   Object.entries(geo.svc).forEach(([app, sv]) => {
     if (!sv) return;
+    // In ambient mode, still cart traffic is drawn through the ztunnels below.
+    const routed = still && focus === app && (app === 'frontend' ? sim.traffic : !sim.ambient);
     sim.pods
       .filter(p => p.app === app && p.phase === 'Running' && geo.pods[p.id])
       .forEach(p =>
-        lines.push({
-          key: app + p.id,
-          d: svcToPod(sv, geo.pods[p.id]),
-          stroke: app === 'cart' ? 'var(--stark-purple-500)' : 'var(--stark-ink-400)',
-          opacity: 0.4,
-        }),
+        lines.push(
+          routed
+            ? { key: app + p.id, d: svcToPod(sv, geo.pods[p.id]), route: app === 'cart' ? (p.mesh ? 'mtls' : 'plain') : 'visit' }
+            : { key: app + p.id, d: svcToPod(sv, geo.pods[p.id]), stroke: app === 'cart' ? 'var(--stark-purple-500)' : 'var(--stark-ink-400)', opacity: 0.4 },
+        ),
       );
   });
   const wp = sim.ambient && sim.waypoint ? sim.pods.find(p => p.app === 'waypoint' && p.phase === 'Running' && geo.pods[p.id]) : undefined;
   if (wp && geo.svc.cart)
     lines.push({ key: 'waypoint', d: svcToPod(geo.svc.cart, geo.pods[wp.id]), stroke: 'var(--stark-ink-800)', opacity: 0.5 });
-  if (sim.traffic && sim.visitors && geo.visitor && geo.svc.frontend)
-    lines.push({ key: 'visitor', d: visitorToSvc(geo.visitor, geo.svc.frontend), stroke: 'var(--stark-ink-400)', opacity: 0.5 });
+  if (sim.traffic && geo.visitor && geo.svc.frontend)
+    lines.push(
+      still && focus === 'frontend'
+        ? { key: 'visitor', d: visitorToSvc(geo.visitor, geo.svc.frontend), route: 'visit' }
+        : { key: 'visitor', d: visitorToSvc(geo.visitor, geo.svc.frontend), stroke: 'var(--stark-ink-400)', opacity: 0.5 },
+    );
+  if (still && focus === 'cart') lines.push(...stillRoutes(geo, sim, wp));
 
   const size = Math.max(6, Math.round(10 * Math.min(1, fit)));
 
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 3 }}>
       <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
-        {lines.map(l => (
-          <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={1.5} opacity={l.opacity} />
-        ))}
+        {still && <RouteMarkers />}
+        {lines.map(l =>
+          'route' in l ? (
+            <path
+              key={l.key}
+              data-route={l.route}
+              d={l.d}
+              fill="none"
+              stroke={ROUTE[l.route].stroke}
+              strokeWidth={2}
+              strokeDasharray={ROUTE[l.route].dash}
+              opacity={0.8}
+              markerEnd={`url(#kl-route-${l.route})`}
+            />
+          ) : (
+            <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={1.5} opacity={l.opacity} />
+          ),
+        )}
       </svg>
-      {reqs.map(r => (
-        <Dot key={r.id} req={r} size={size} />
-      ))}
+      {!still &&
+        reqs.map(r => (
+          <Dot key={r.id} req={r} size={size} />
+        ))}
     </div>
   );
+}
+
+type Line = { key: string; d: string; stroke: string; opacity: number } | { key: string; d: string; route: ReqKind };
+
+/** Still routes use the dots' colours: blue visitors, plain calls, green mTLS, red blocked. */
+const ROUTE: Record<ReqKind, { stroke: string; dash?: string }> = {
+  visit: { stroke: 'var(--brand)' },
+  plain: { stroke: 'var(--stark-ink-700)', dash: '6 4' },
+  mtls: { stroke: 'var(--stark-green-500)' },
+  blocked: { stroke: 'var(--danger)', dash: '6 4' },
+};
+
+/** Arrowheads per route colour; blocked calls end in a cross instead. */
+function RouteMarkers() {
+  return (
+    <defs>
+      {(Object.keys(ROUTE) as ReqKind[]).map(kind => (
+        <marker
+          key={kind}
+          id={`kl-route-${kind}`}
+          viewBox="0 0 10 10"
+          refX={kind === 'blocked' ? 5 : 8}
+          refY={5}
+          markerWidth={9}
+          markerHeight={9}
+          markerUnits="userSpaceOnUse"
+          orient={kind === 'blocked' ? '0' : 'auto'}
+        >
+          {kind === 'blocked' ? (
+            <path d="M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5" stroke={ROUTE[kind].stroke} strokeWidth={2.4} strokeLinecap="round" />
+          ) : (
+            <path d="M0 1L10 5L0 9z" fill={ROUTE[kind].stroke} />
+          )}
+        </marker>
+      ))}
+    </defs>
+  );
+}
+
+/**
+ * While paused and cart's Service is in focus, the calls between pods are drawn as still arrows along
+ * the routes the dots would travel: frontend → cart (through the ztunnels and
+ * waypoint in ambient mode) and the test pod's call, ending in a cross when
+ * strict mTLS blocks it.
+ */
+function stillRoutes(geo: Geometry, sim: SimState, wp: Pod | undefined): Line[] {
+  const cs = geo.svc.cart;
+  if (!cs) return [];
+  const out: Line[] = [];
+  const running = (app: AppName) => sim.pods.filter(p => p.app === app && p.phase === 'Running' && geo.pods[p.id]);
+  const svcBottom = { x: cs.x, y: cs.b };
+  const zt = (node: string | null) => (node ? geo.zt[node] : undefined);
+  const stops = (...xs: Array<Point | undefined>) => xs.filter((x): x is Point => !!x);
+
+  if (sim.cartDeps) {
+    for (const f of running('frontend')) {
+      const d = sim.ambient
+        ? chainPath(stops(geo.pods[f.id], zt(f.node), svcBottom))
+        : `M${geo.pods[f.id].x} ${geo.pods[f.id].y} C${geo.pods[f.id].x} ${geo.pods[f.id].y - 60}, ${cs.x} ${cs.b + 60}, ${cs.x} ${cs.b}`;
+      out.push({ key: 'call' + f.id, d, route: sim.ambient || f.mesh ? 'mtls' : 'plain' });
+    }
+    if (sim.ambient)
+      for (const p of running('cart'))
+        out.push({ key: 'in' + p.id, d: chainPath(stops(svcBottom, wp && geo.pods[wp.id], zt(p.node), geo.pods[p.id])), route: 'mtls' });
+  }
+
+  const u = sim.curl ? running('curl')[0] : undefined;
+  const target = running('cart')[0];
+  if (u && target) out.push({ key: 'curl', d: hopPath(geo.pods[u.id], cs, geo.pods[target.id]), route: sim.mtls ? 'blocked' : 'plain' });
+  return out;
 }
 
 /** Same curve as --ease-in-out, applied to the whole trip. */

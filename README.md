@@ -24,10 +24,13 @@ yarn build      # type-check and production build
 Keys: `→` next, `←` back, `Esc` unpin or close the menu. Press `Esc` three times
 quickly to unlock every beat.
 
-The menu (top right) has the story so far and the simulation speed. Next to it,
-from the Service beat on, the **Live visitors** switch simplifies the view:
-hiding visitors removes their box and request stream, the busiest animation in
-the scene (and most of its CPU use). The cluster stays centred either way.
+The menu (top right) has the story so far and the simulation speed.
+
+The light on the visitors' screen switches **live traffic**. Green (pulsing):
+requests move through the scene as dots. Red: paused, nothing moves; hover a
+Service (or the visitors) to see its routes as still arrows in the same colours:
+blue visitors, green mTLS, dashed plain calls, red with a cross when blocked.
+Pausing is also the low-power view: it removes the scene's busiest animation.
 
 ## The story
 
@@ -64,7 +67,8 @@ src/
   request dots along SVG paths. Dots move with `transform` keyframes sampled from
   each path, and the "do this next" pulse animates only opacity and scale, so the
   browser runs both on the compositor instead of repainting every frame. The
-  simulation pauses while the tab is in the background.
+  simulation pauses while the tab is in the background. With live traffic off,
+  `stillRoutes` draws the same routes as arrows for the hovered Service.
 
 ## Adding a beat
 

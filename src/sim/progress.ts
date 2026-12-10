@@ -9,7 +9,7 @@ export interface Progress {
   beat: number;
   seen: number;
   speed: Speed;
-  visitors: boolean;
+  animations: boolean;
 }
 
 const isBeat = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= LAST_BEAT;
@@ -21,8 +21,8 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined = glo
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<Progress>;
     if (!isBeat(p.beat) || !isBeat(p.seen) || !SPEEDS.includes(p.speed as Speed)) return null;
-    // Saves from before the visitors toggle existed show visitors.
-    return { beat: p.beat, seen: Math.max(p.seen, p.beat), speed: p.speed as Speed, visitors: p.visitors !== false };
+    // Saves from before the animations toggle existed keep animations on.
+    return { beat: p.beat, seen: Math.max(p.seen, p.beat), speed: p.speed as Speed, animations: p.animations !== false };
   } catch {
     return null;
   }
@@ -40,6 +40,6 @@ export function saveProgress(p: Progress, storage: Pick<Storage, 'setItem'> | un
 export function bootState(saved: Progress | null, now = Date.now()): SimState {
   let s = initialState(now);
   if (!saved) return s;
-  s = { ...s, seen: saved.seen, speed: saved.speed, visitors: saved.visitors };
+  s = { ...s, seen: saved.seen, speed: saved.speed, animations: saved.animations };
   return saved.beat > 0 ? reducer(s, { type: 'goTo', beat: saved.beat, now }) : s;
 }

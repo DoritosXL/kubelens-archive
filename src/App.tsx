@@ -3,7 +3,8 @@ import { ACTION_SETTLE_MS, PATH_DELAY_MS, TICK_MS } from './config';
 import { Menu } from './components/Menu';
 import { Narrative, type NarrativeHandlers } from './components/Narrative';
 import { NextMarker } from './components/NextMarker';
-import { Scene, showsVisitors, type SceneHandlers } from './components/Scene';
+import { Scene, type SceneHandlers } from './components/Scene';
+import type { AppName } from './sim/types';
 import { TrafficLayer } from './components/TrafficLayer';
 import { useInspect } from './hooks/useInspect';
 import { measureGeometry, type Geometry } from './sim/geometry';
@@ -42,8 +43,8 @@ export function App() {
 
   // Pick up where you left off after a refresh.
   useEffect(
-    () => saveProgress({ beat: sim.beat, seen: sim.seen, speed: sim.speed, visitors: sim.visitors }),
-    [sim.beat, sim.seen, sim.speed, sim.visitors],
+    () => saveProgress({ beat: sim.beat, seen: sim.seen, speed: sim.speed, animations: sim.animations }),
+    [sim.beat, sim.seen, sim.speed, sim.animations],
   );
 
   // Latest values for timers and listeners.
@@ -155,6 +156,7 @@ export function App() {
       power: id => dispatch({ type: 'power', id, now: Date.now() }),
       scale: delta => dispatch({ type: 'scale', delta, now: Date.now() }),
       addNode: () => dispatch({ type: 'addNode' }),
+      setLive: on => dispatch({ type: 'setAnimations', on }),
     }),
     [],
   );
@@ -188,6 +190,11 @@ export function App() {
   };
 
   const shownKey = inspect.peek ?? inspect.pin;
+  // Paused traffic shows a Service's routes while it (or, for frontend, the
+  // visitors) is hovered or pinned.
+  const focusKey = inspect.hoverKey ?? inspect.pin;
+  const routeFocus: AppName | null =
+    focusKey === 'service' || focusKey === 'visitor' ? 'frontend' : focusKey?.startsWith('service:') ? (focusKey.slice(8) as AppName) : null;
   const info = shownKey ? describe(shownKey, sim) : null;
   const nextReady = isNextReady(sim, travel, now);
   const nextBeat = BEATS[sim.beat + 1];
@@ -215,14 +222,14 @@ export function App() {
       <section ref={stageRef} className="kl-stage">
         <div
           ref={sceneRef}
-          className={showsVisitors(sim) ? 'kl-scene kl-scene--visitors' : 'kl-scene'}
+          className="kl-scene"
           style={{ zoom: fit, transform: cam[0], opacity: cam[1], transition: cam[2] }}
         >
           <Scene sim={sim} now={now} outline={outline} isHit={isHit} on={sceneHandlers} />
         </div>
       </section>
 
-      {geo && !travel && sim.beat >= at('service') && <TrafficLayer key={sim.beat} geo={geo} sim={sim} fit={fit} hits={hits} />}
+      {geo && !travel && sim.beat >= at('service') && <TrafficLayer key={sim.beat} geo={geo} sim={sim} fit={fit} hits={hits} focus={routeFocus} />}
 
       {nextReady && nextBeat && <NextMarker title={nextBeat.ch ? `New chapter: ${nextBeat.ch}` : nextBeat.t} onNext={advance} />}
 
@@ -231,9 +238,6 @@ export function App() {
         beat={sim.beat}
         seen={sim.seen}
         speed={sim.speed}
-        visitors={sim.visitors}
-        visitorSwitch={sim.beat >= at('service')}
-        onVisitors={on => dispatch({ type: 'setVisitors', on })}
         onToggle={() => setMenu(m => !m)}
         onGoTo={goTo}
         onSpeed={speed => dispatch({ type: 'setSpeed', speed })}
