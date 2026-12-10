@@ -72,10 +72,12 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
 
   const column = hasVisitorColumn(s);
 
+  // Live: visitors sit right of the cluster. Paused: they fade out and the
+  // track slides so the cluster is centred. The scene's size never changes.
+  const track = ['kl-track', column && 'kl-track--column', column && !s.animations && 'kl-track--paused'].filter(Boolean).join(' ');
+
   return (
-    <div className={column ? 'kl-track kl-track--column' : 'kl-track'}>
-      {/* Mirrors the visitors column so the cluster stays centred. */}
-      {column && <div aria-hidden />}
+    <div className={track}>
       <div className="kl-scene__main">
       {b >= at('app') && (
         <div style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -342,12 +344,10 @@ export function Scene({ sim: s, now, outline, isHit, on }: Props) {
       </div>
       </div>
       {column && (
-        <aside data-explain="visitor" className="kl-visitors" style={{ outline: outline('visitor') }}>
-          <div className="kl-visitors__device">
-            <div className="kl-visitors__screen">
-              <div className="kl-visitors__bar" />
-            </div>
-            <LiveToggle on={s.animations} onChange={on.setLive} />
+        <aside data-explain="visitor" className="kl-visitors" style={{ outline: s.animations ? outline('visitor') : NO_RING }}>
+          <LiveToggle on={s.animations} onChange={on.setLive} />
+          <div className="kl-visitors__screen">
+            <div className="kl-visitors__bar" />
           </div>
           <span className="kl-visitors__label">visitors</span>
         </aside>

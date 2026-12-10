@@ -4,7 +4,6 @@ import { Menu } from './components/Menu';
 import { Narrative, type NarrativeHandlers } from './components/Narrative';
 import { NextMarker } from './components/NextMarker';
 import { Scene, type SceneHandlers } from './components/Scene';
-import type { AppName } from './sim/types';
 import { TrafficLayer } from './components/TrafficLayer';
 import { useInspect } from './hooks/useInspect';
 import { measureGeometry, type Geometry } from './sim/geometry';
@@ -93,6 +92,19 @@ export function App() {
     return () => ro.disconnect();
   }, [measure]);
   useLayoutEffect(measure, [sim.beat, measure]);
+
+  // Switching live traffic slides the scene sideways; follow it every frame so
+  // the Service lines stay attached to the pods while it moves.
+  useEffect(() => {
+    const end = performance.now() + 800;
+    let raf = 0;
+    const follow = () => {
+      measure();
+      if (performance.now() < end) raf = requestAnimationFrame(follow);
+    };
+    raf = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(raf);
+  }, [sim.animations, measure]);
 
   const goTo = useCallback(
     (beat: number) => {
@@ -190,11 +202,6 @@ export function App() {
   };
 
   const shownKey = inspect.peek ?? inspect.pin;
-  // Paused traffic shows a Service's routes while it (or, for frontend, the
-  // visitors) is hovered or pinned.
-  const focusKey = inspect.hoverKey ?? inspect.pin;
-  const routeFocus: AppName | null =
-    focusKey === 'service' || focusKey === 'visitor' ? 'frontend' : focusKey?.startsWith('service:') ? (focusKey.slice(8) as AppName) : null;
   const info = shownKey ? describe(shownKey, sim) : null;
   const nextReady = isNextReady(sim, travel, now);
   const nextBeat = BEATS[sim.beat + 1];
@@ -229,7 +236,7 @@ export function App() {
         </div>
       </section>
 
-      {geo && !travel && sim.beat >= at('service') && <TrafficLayer key={sim.beat} geo={geo} sim={sim} fit={fit} hits={hits} focus={routeFocus} />}
+      {geo && !travel && sim.beat >= at('service') && <TrafficLayer key={sim.beat} geo={geo} sim={sim} fit={fit} hits={hits} />}
 
       {nextReady && nextBeat && <NextMarker title={nextBeat.ch ? `New chapter: ${nextBeat.ch}` : nextBeat.t} onNext={advance} />}
 

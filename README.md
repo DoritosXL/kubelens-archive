@@ -26,10 +26,9 @@ quickly to unlock every beat.
 
 The menu (top right) has the story so far and the simulation speed.
 
-The light on the visitors' screen switches **live traffic**. Green (pulsing):
-requests move through the scene as dots. Red: paused, nothing moves; hover a
-Service (or the visitors) to see its routes as still arrows in the same colours:
-blue visitors, green mTLS, dashed plain calls, red with a cross when blocked.
+The light above the visitors switches **live traffic**. Green (pulsing):
+requests move through the scene as dots, with the visitors beside the cluster.
+Red: nothing moves; the visitors fade out and the cluster slides to the centre.
 Pausing is also the low-power view: it removes the scene's busiest animation.
 
 ## The story
@@ -67,8 +66,7 @@ src/
   request dots along SVG paths. Dots move with `transform` keyframes sampled from
   each path, and the "do this next" pulse animates only opacity and scale, so the
   browser runs both on the compositor instead of repainting every frame. The
-  simulation pauses while the tab is in the background. With live traffic off,
-  `stillRoutes` draws the same routes as arrows for the hovered Service.
+  simulation pauses while the tab is in the background.
 
 ## Adding a beat
 
