@@ -13,12 +13,24 @@ const centres = (page: Page) =>
     return { stage: mid('.kl-stage'), cluster: mid('[data-explain="cluster"]') };
   });
 
-async function setVisitors(app: App, page: Page, choice: 'Show' | 'Hide') {
-  await app.openMenu();
-  await page.getByRole('tab', { name: choice }).click();
-  await app.menuButton.click();
+const visitorSwitch = (page: Page) => page.getByRole('group', { name: 'Live visitors' });
+
+/** The switch sits next to the menu button, no menu needed. */
+async function setVisitors(_app: App, page: Page, choice: 'Show' | 'Hide') {
+  await visitorSwitch(page).getByRole('tab', { name: choice }).click();
   await page.mouse.move(2, 2);
 }
+
+test('the Live visitors switch is always on screen once visitors are in the story', async ({ app, page }) => {
+  await app.jumpTo('A Deployment');
+  await expect(visitorSwitch(page)).toHaveCount(0);
+  await app.jumpTo('A Service');
+  await expect(visitorSwitch(page)).toBeVisible();
+  await expect(app.menuButton).toHaveAttribute('aria-expanded', 'false');
+  await setVisitors(app, page, 'Hide');
+  await app.jumpTo('Let it run itself');
+  await expect(visitorSwitch(page).getByRole('tab', { name: 'Hide' })).toHaveAttribute('aria-selected', 'true');
+});
 
 test('live visitors sit to the right of a centred cluster', async ({ app, page }) => {
   await app.jumpTo('Failure, unnoticed');

@@ -24,9 +24,10 @@ yarn build      # type-check and production build
 Keys: `→` next, `←` back, `Esc` unpin or close the menu. Press `Esc` three times
 quickly to unlock every beat.
 
-The menu (top right) has the story so far, the simulation speed, and a **Live
-visitors** switch. Hiding visitors removes their box and request stream, which is
-the most animated part of the scene; the cluster stays centred either way.
+The menu (top right) has the story so far and the simulation speed. Next to it,
+from the Service beat on, the **Live visitors** switch simplifies the view:
+hiding visitors removes their box and request stream, the busiest animation in
+the scene (and most of its CPU use). The cluster stays centred either way.
 
 ## The story
 

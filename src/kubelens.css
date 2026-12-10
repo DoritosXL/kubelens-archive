@@ -110,6 +110,13 @@ a:hover {
   gap: 18px;
 }
 
+.kl-visitor-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: kl-fade 500ms both;
+}
+
 .kl-visitors {
   justify-self: start;
   display: flex;

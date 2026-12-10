@@ -232,6 +232,7 @@ export function App() {
         seen={sim.seen}
         speed={sim.speed}
         visitors={sim.visitors}
+        visitorSwitch={sim.beat >= at('service')}
         onVisitors={on => dispatch({ type: 'setVisitors', on })}
         onToggle={() => setMenu(m => !m)}
         onGoTo={goTo}
